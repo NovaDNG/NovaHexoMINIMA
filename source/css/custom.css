@@ -72,6 +72,38 @@ html.darkmode body {
     }
 }
 
+/* Cross-page exit: a CSS-only view transition fades the outgoing page out
+   while the incoming page's own transitionPlay float-in handles the entry.
+   The new page is shown immediately (no second fade on top of the float-in)
+   and the old snapshot sits above it. mix-blend-mode resets the UA default
+   plus-lighter, which would brighten the background while only one layer
+   fades. Browsers without cross-document view transitions just navigate. */
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+        navigation: auto;
+    }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+    z-index: 1;
+    animation: 160ms ease-in both vtPageExit;
+}
+
+::view-transition-new(root) {
+    animation: none;
+}
+
+@keyframes vtPageExit {
+    to {
+        opacity: 0;
+    }
+}
+
 .hidden {
     display: none;
 }
@@ -491,6 +523,26 @@ iframe[src*="embed.music.apple.com"] {
     display: block;
     margin-left: auto;
     margin-right: auto;
+}
+
+/* Side-by-side tweets: wrap embeds in <div class="tweet-pair">. Stacks on
+   narrow screens; on desktop the row breaks out to 120% like other media
+   so each tweet keeps a comfortable width. */
+@media (min-width: 769px) {
+    .container .tweet-pair {
+        display: flex;
+        align-items: flex-start;
+        gap: 1rem;
+        width: min(120%, 100vw);
+        position: relative;
+        left: 50%;
+        transform: translateX(-50%);
+    }
+    .container .tweet-pair > blockquote.twitter-tweet,
+    .container .tweet-pair > .twitter-tweet-rendered {
+        flex: 1 1 0;
+        min-width: 0;
+    }
 }
 
 
