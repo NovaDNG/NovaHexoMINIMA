@@ -53,7 +53,55 @@ function isImageOnlyParagraph(content) {
   return withoutAttrs.replace(/<[^>]*>/g, '').trim() === '';
 }
 
+// EXIF HTML for one <img>: data-exif="none" force-hides, any other data-exif
+// value is used verbatim, otherwise look the src up in the file-read map.
+function exifFor(imgAttrs, exifMap) {
+  const dataExif = getAttr(imgAttrs, 'data-exif');
+  if (dataExif === 'none') return null;
+  if (dataExif) return dataExif;
+  return exifMap[getAttr(imgAttrs, 'src')] || null;
+}
+
+// Full-width side-by-side pair, written as raw HTML in markdown:
+//   <div style="display: flex; … width: 100vw; …">
+//     <div style="flex: 1"><img …></div>
+//     <div style="flex: 1"><img …></div>
+//   </div>
+// The first and last photos get a label for their outer top corner
+// (exif-pair-left / exif-pair-right, placed inside the photo's wrapper div so
+// it can anchor them); the row gets class "exif-pair" for CSS.
+const IMG_ATTRS = '((?:\\s+[\\w-]+(?:="[^"]*")?)*)';
+const PAIR_ITEM = `<div\\b([^>]*)>\\s*(<img\\b${IMG_ATTRS}\\s*\\/?>)\\s*<\\/div>`;
+const PAIR_RE = new RegExp(`<div\\b([^>]*)>((?:\\s*${PAIR_ITEM}){2,})\\s*<\\/div>`, 'g');
+const PAIR_ITEM_RE = new RegExp(PAIR_ITEM, 'g');
+
+function isFullWidthFlex(divAttrs) {
+  const style = getAttr(divAttrs, 'style');
+  return /\bdisplay:\s*flex\b/.test(style) && /\bwidth:\s*100vw\b/.test(style);
+}
+
+function processPairs(html, exifMap) {
+  return html.replace(PAIR_RE, (match, rowAttrs, items) => {
+    if (!isFullWidthFlex(rowAttrs)) return match;
+    const parts = [...items.matchAll(PAIR_ITEM_RE)];
+    let labelled = 0;
+    const out = parts.map(([item, divAttrs, img, imgAttrs], i) => {
+      const side = i === 0 ? 'left' : i === parts.length - 1 ? 'right' : null;
+      const exif = side && exifFor(imgAttrs, exifMap);
+      if (!exif) return item;
+      labelled++;
+      return `<div${divAttrs}>${img}<small class="exif exif-pair-${side}">${exif}</small></div>`;
+    });
+    if (labelled === 0) return match;
+    const attrs = /\bclass="/.test(rowAttrs)
+      ? rowAttrs.replace(/\bclass="/, 'class="exif-pair ')
+      : `${rowAttrs.trimEnd()} class="exif-pair"`;
+    return `<div${attrs}>${out.join('')}</div>`;
+  });
+}
+
 function processHtml(html, exifMap) {
+  html = processPairs(html, exifMap);
   return html.replace(/<p([^>]*)>([\s\S]*?)<\/p>/g, (match, pAttrs, content) => {
     if (!content.includes('<img')) return match;
     if (!isImageOnlyParagraph(content)) return match;
@@ -68,21 +116,9 @@ function processHtml(html, exifMap) {
     // Use a regex that handles attribute values containing '>' (e.g. data-exif="...<br>...")
     const imgRegex = /<img((?:\s+[\w-]+(?:="[^"]*")?)*)\s*\/?>/g;
     content.replace(imgRegex, (imgMatch, imgAttrs) => {
-      const src = getAttr(imgAttrs, 'src');
-      const alt = getAttr(imgAttrs, 'alt');
-      const dataExif = getAttr(imgAttrs, 'data-exif');
-
-      let exifHTML = null;
-      if (dataExif === 'none') {
-        // force-hide
-      } else if (dataExif) {
-        exifHTML = dataExif;
-      } else if (exifMap[src]) {
-        exifHTML = exifMap[src];
-      }
-
+      const exifHTML = exifFor(imgAttrs, exifMap);
       if (exifHTML) {
-        const cls = getExifClass(alt);
+        const cls = getExifClass(getAttr(imgAttrs, 'alt'));
         smalls.push(`<small class="exif ${cls}">${exifHTML}</small>`);
       }
     });
@@ -122,6 +158,7 @@ module.exports = {
   buildExifHTML,
   getExifClass,
   processHtml,
+  processPairs,
   isImageOnlyParagraph,
   getAttr,
 };

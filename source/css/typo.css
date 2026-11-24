@@ -1,5 +1,6 @@
 center {
     font-family:
+        garamond-premier-pro,
         eb-garamond,
         "Redaction",
         Charter,
@@ -14,6 +15,7 @@ center {
         serif;
     font-size: 1.56rem;
     font-feature-settings: 
+        "liga",
         "dlig",
         "case",
         "swsh" 2;
@@ -37,6 +39,7 @@ blockquote {
         serif;
     font-weight: 400;
     font-feature-settings: 
+        "liga",
         "dlig",
         "case",
         "swsh" 2;

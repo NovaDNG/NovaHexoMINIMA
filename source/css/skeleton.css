@@ -225,6 +225,8 @@ body {
         "Helvetica Neue",
         sans-serif;
     font-variant-numeric: oldstyle-nums;
+    font-variant-ligatures: additional-ligatures;
+    font-feature-settings: "liga", "clig";
     color: #4c4c4f;
 }
 body:lang(ja) {font-family: ten-mincho-antique, "Hiragino Serif", "Ten Mincho Text","Source Han Sans", "Noto Sans CJK TC", sans-serif; }
@@ -241,6 +243,7 @@ h6 {
     margin-bottom: 2.5rem;
     font-family:
         "Redaction-Bold",
+        garamond-premier-pro, 
         eb-garamond,
         Charter,
         MetroSungPlus-TC,
@@ -256,7 +259,7 @@ h6 {
         serif;
     font-weight: 800;
     font-feature-settings: 
-        "dlig",
+        "liga",
         "case",
         "swsh" 2;
     font-variant-numeric: oldstyle-nums;
@@ -323,6 +326,11 @@ h6 {
 
 p {
     margin-top: 0;
+}
+
+em {
+    font-style: italic;
+    font-feature-settings: "liga", "calt", "dlig", "swsh" 2;
 }
 
 /* Links

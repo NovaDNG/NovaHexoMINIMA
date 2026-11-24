@@ -5,7 +5,7 @@
 :root {
     text-autospace: normal;
     --shadow-default: 0 6px 12px rgba(80, 0, 0, 0.16);
-    /* Single source of truth — keep in sync with DETAILS_ANIM_MS reads in layout.ejs and tategaki_script.ejs */
+    /* Single source of truth — keep in sync with DETAILS_ANIM_MS read in tategaki_script.ejs */
     --details-anim-ms: 200;
 }
 
@@ -391,7 +391,6 @@ p[data-mm] {
     .container p[data-xpan] img {
         width: 100vw !important;
         max-width: 100vw !important;
-        transition: transform 0.2s ease-in;
     }
 
     /* Gallery paragraph: zero font-size removes inline whitespace between images */
@@ -473,6 +472,14 @@ p:hover > .exif { opacity: 1; }
 .exif-gallery-left  { right: calc(100% + 0.75em); text-align: right; }
 .exif-gallery-right { left:  calc(100% + 0.75em); }
 
+/* Full-width pair: raw-HTML flex row (width:100vw) of two photos, tagged
+   .exif-pair by exif-injector. Each photo's wrapper div anchors its label
+   in the photo's outer top corner, revealed per photo by the cut below. */
+.exif-pair > div { position: relative; }
+.exif-pair-left  { right: calc(100% - 6.25em); text-align: right; }
+.exif-pair-right { left:  calc(100% - 6.25em); }
+.exif-pair > div:hover > .exif { opacity: 1; }
+
 /* Dark mode */
 html.darkmode .exif { color: rgba(200, 190, 185, 0.38); }
 
@@ -483,16 +490,75 @@ html.darkmode .exif { color: rgba(200, 190, 185, 0.38); }
     .exif { display: none; }
 }
 
-/* Xpan hover: slide image left to reveal EXIF in the vacated space.
+/* Cut-corner reveal for xpan and full-width pair photos: on hover the
+   image's outer top corner is cut away along a diagonal that runs down to
+   the same side's bottom corner, and the EXIF label shows through the gap.
    Only activates when EXIF is visible (same 1060px threshold as above).
-   Slide amount = 5em; EXIF left = viewport right edge − 5em + gap. */
+   --exif-cut = width of the cut along the image's top edge.
+
+   Drawn with mask, not clip-path: clip-path also removes the cut area from
+   hit-testing, so a cursor resting in the revealed corner would un-hover the
+   image and make the cut flicker. Mask layers:
+     1. the cut: a hard-stop diagonal gradient, --exif-cut × 100%, pinned to
+        the outer top corner (the magic-corner angle runs the edge exactly
+        from the layer's inner top corner to its outer bottom corner);
+     2. the rest of the image plus a 24px margin for the drop shadow. Its
+        outer side reaches past the image edge only while the cut is closed:
+        min(cut × 1000, cut + 24px) snaps to the cut's inner edge as soon as
+        the cut opens, so the outer side shadow doesn't cover the cut;
+     3. the bottom shadow strip under the cut.
+   Layers 2–3 overlap layer 1 by 1px: abutting at a fractional pixel (pair
+   photos are (100vw − gap) / 2 wide) leaves a faint anti-aliased seam.
+   no-clip lets layers 2–3 paint past the border box, keeping the shadow. */
+@property --exif-cut {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
 @media (min-width: 1060px) {
-    p[data-xpan] > .exif-right {
-        left: calc(50% + 50vw - 7em + 0.75em);
+    p[data-xpan]:has(> .exif-right) img,
+    .exif-pair > div:has(> .exif-pair-right) > img,
+    .exif-pair > div:has(> .exif-pair-left) > img {
+        mask-image:
+            linear-gradient(to top right, #000 calc(50% - 0.5px), transparent calc(50% + 0.5px)),
+            linear-gradient(#000 0 0),
+            linear-gradient(#000 0 0);
+        mask-size:
+            var(--exif-cut) 100%,
+            calc(100% + 49px - min(var(--exif-cut) * 1000, var(--exif-cut) + 24px)) calc(100% + 48px),
+            calc(var(--exif-cut) + 24px) 25px;
+        mask-position:
+            right top,
+            left -24px top -24px,
+            right -24px bottom -24px;
+        mask-repeat: no-repeat;
+        mask-clip: no-clip;
+        transition: --exif-cut 0.2s ease-in-out, box-shadow 0.1s ease-in;
     }
 
-    p[data-xpan]:has(.exif-right):hover img {
-        transform: translateX(calc(-50% - 5.6em)) !important;
+    /* Left photo of a pair: mirror the cut onto the top-left corner */
+    .exif-pair > div:has(> .exif-pair-left) > img {
+        mask-image:
+            linear-gradient(to top left, #000 calc(50% - 0.5px), transparent calc(50% + 0.5px)),
+            linear-gradient(#000 0 0),
+            linear-gradient(#000 0 0);
+        mask-position:
+            left top,
+            right -24px top -24px,
+            left -24px bottom -24px;
+    }
+
+    /* 13.5rem clears a 4-line label down to ~3:2 pair photos and
+       ~3.5:1 xpan at this breakpoint */
+    p[data-xpan]:has(> .exif-right):hover img,
+    .exif-pair > div:has(> .exif):hover > img {
+        --exif-cut: 13.5rem;
+    }
+
+    /* Xpan label sits inside the cut, 6.25em in from the viewport edge */
+    p[data-xpan] > .exif-right {
+        left: calc(50% + 50vw - 6.25em);
     }
 }
 
@@ -589,6 +655,20 @@ a:not(.icon) sup {
 sup > a:not(.icon) {
     color: #e2001a;
     text-decoration: none;
+}
+
+/* Never start a line with a superscript. CJK may break between any two
+   characters, so 喝掉了<sup>8</sup> could wrap as 喝掉了 / ⁸. A WORD JOINER
+   (U+2060) forbids a break on either side, so one at the start of every
+   <sup> glues it to whatever precedes it (even across </a>, </strong>,
+   </ruby>), and the preceding character or Latin word wraps down with it:
+   喝掉 / 了⁸. As generated content it stays out of copied text, RSS and
+   search. Side effect: no text-autospace 1/8em gap before a superscript.
+   Not covered: a space inside one <sup> ([1] [2]) stays breakable even
+   before a joiner, and white-space: nowrap on sup makes Safari overflow
+   the following comma instead of re-wrapping. */
+sup::before {
+    content: "\2060";
 }
 
 /* If link text is bold (e.g. [**text**](...)), mirror the hover fill
@@ -771,17 +851,13 @@ html.darkmode #logoDark {
         opacity: 1;
     }
 
-    /* Raise the whole content layer past the rail (which keeps z-index:20, so
-       it still sits above <body> and stays clickable in the empty gutter where
-       .trans doesn't reach). Lifting .trans rather than individual images is
-       deliberate: break-out images use transform, gallery <p>s use translate,
-       and posts hand-author full-bleed wrappers with inline `translate:-50% 0`
-       — each creates a stacking context that traps a child's z-index, so
-       per-image z-index can't clear the rail. One layer covers them all.
-       Scoped via :has() to the pages that actually render the rail. (.trans and
-       #pheader are NOT siblings — the rail sits beside .trans's wrapper div —
-       so this keys off the page containing a rail rather than sibling order.) */
-    body:has(#pheader.pheader) .trans {
+    /* Raise non-panel content blocks past the rail (z-index:20), while keeping
+       .trans itself out of a stacking context so full-bleed recessed panels
+       (<details>::details-content and .yoi-inline-panel) stay at z-index:auto
+       underneath #pheader. Lifting direct children of .trans (rather than inner
+       <img>s) still clears break-out <p>s and hand-authored 100vw flex <div>s
+       whose own transform/translate creates a child-trapping stacking context. */
+    body:has(#pheader.pheader) .trans > :not(details):not(.yoi-inline-panel):not(.hcol-scroll) {
         position: relative;
         z-index: 21;
     }
@@ -936,15 +1012,91 @@ html.darkmode .depth-breadcrumb {
    DETAILS / SUMMARY ANIMATION
    ============================================================ */
 
-details > :not(summary) {
+/* Non-tategaki <details>: full-bleed recessed panel + pure-CSS height slide
+   matching .yoi-inline-panel. Zero vertical padding on ::details-content lets
+   border-box height collapse all the way to 0 (see 6e4748e); inner breathing
+   room comes from first/last child margins trapped inside `contain: layout`. */
+details:not(.tategaki-content details) > summary {
+    cursor: pointer;
+    user-select: none;
+    width: fit-content;
+}
+
+details:not(.tategaki-content details)::details-content {
+    --details-shadow-color: rgba(80, 0, 0, 0.16);
+    box-sizing: border-box;
+    width: 100vw;
+    max-width: 100vw;
+    margin-left: calc(50% - 50vw);
+    padding: 0 max(32px, calc(50vw - 352px));
+    background: #DADAD8;
+    box-shadow:
+        inset 0 4px 12px -2px var(--details-shadow-color),
+        inset 0 -2px 4px -1px var(--details-shadow-color);
+    overflow: clip;
+    contain: layout;
+    interpolate-size: allow-keywords;
+}
+
+body.page-yoishigure details:not(.tategaki-content details)::details-content {
+    --details-shadow-color: rgba(0, 123, 187, 0.12);
+}
+
+details:not(.tategaki-content details)[open]::details-content {
+    block-size: auto;
+    margin-block: 1em;
+}
+
+details:not(.tategaki-content details):not([open])::details-content {
+    block-size: 0;
+    margin-block: 0;
+}
+
+html.darkmode details:not(.tategaki-content details)::details-content {
+    background: transparent;
+    box-shadow:
+        inset 0 4px 8px -2px var(--details-shadow-color),
+        inset 0 -2px 2px -1px var(--details-shadow-color);
+}
+
+details:not(.tategaki-content details) > summary + br {
+    display: none;
+}
+
+details:not(.tategaki-content details) > summary + :not(br),
+details:not(.tategaki-content details) > summary + br + * {
+    margin-top: 2.5rem;
+}
+
+details:not(.tategaki-content details) > audio:last-child {
+    display: block;
+}
+
+details:not(.tategaki-content details) > :last-child:not(:has(img[alt~="_gallery"])) {
+    margin-bottom: 2.5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    @supports (interpolate-size: allow-keywords) {
+        details:not(.tategaki-content details)::details-content {
+            transition-property: block-size, margin-block, content-visibility;
+            transition-duration: calc(var(--details-anim-ms) * 1ms);
+            transition-timing-function: ease-in;
+            transition-behavior: allow-discrete;
+        }
+    }
+}
+
+/* Tategaki <details>: vertical-rl columns use keyframe fade + scroll-offset restore */
+.tategaki-content details > :not(summary) {
     transform-origin: top;
 }
 
-details[open] > :not(summary) {
+.tategaki-content details[open] > :not(summary) {
     animation: details-open calc(var(--details-anim-ms) * 1ms) ease-in both;
 }
 
-details.is-closing > :not(summary) {
+.tategaki-content details.is-closing > :not(summary) {
     animation: details-close calc(var(--details-anim-ms) * 1ms) ease-in both;
     pointer-events: none;
 }
@@ -976,6 +1128,12 @@ details.is-closing > :not(summary) {
    PRINT
    ============================================================ */
 
+/* Safety net: never show print endnotes on screen if afterprint didn't fire */
+.print-note-ref,
+.print-notes {
+    display: none;
+}
+
 @media print {
     /* Hide site chrome */
     #pheader,
@@ -983,6 +1141,8 @@ details.is-closing > :not(summary) {
     #header,
     footer,
     #footer,
+    #giscus,
+    hr:has(+ #giscus),
     .giscus,
     iframe.giscus-frame,
     background,
@@ -998,8 +1158,47 @@ details.is-closing > :not(summary) {
         background-clip: border-box !important;
         -webkit-background-clip: border-box !important;
     }
-    a:not(.headerlink)::after {
-        content: " >" attr(href) " ";
+    /* Link endnotes — markers and list are injected by the print-endnotes script in layout.ejs */
+    .print-note-ref {
+        display: inline !important;
+        font-size: 0.7em;
+        line-height: 0;
+        margin-left: 0.1em;
+        color: #e2001a;
+        text-decoration: none;
+        text-combine-upright: all;
+    }
+    .print-notes {
+        display: block !important;
+        margin: 2.5em 0 2em;
+        font-size: 0.8em;
+        line-height: 1.5;
+    }
+    .print-notes::before {
+        content: "";
+        display: block;
+        width: 33%;
+        margin-bottom: 0.75em;
+        border-top: 0.5pt solid currentColor;
+    }
+    .print-notes ol {
+        list-style-type: decimal;
+        margin: 0;
+        padding-left: 2em;
+    }
+    .print-notes li {
+        margin: 0 0 0.3em;
+        break-inside: avoid;
+    }
+    .print-notes li::marker {
+        color: #e2001a;
+    }
+    .print-notes__url {
+        overflow-wrap: anywhere;
+        font-variant-numeric: tabular-nums;
+    }
+    .print-notes__title::after {
+        content: " —";
     }
     body {
         background-color: #fff;
@@ -1030,6 +1229,15 @@ details.is-closing > :not(summary) {
         left: auto !important;
         position: static !important;
         width: 100% !important;
+    }
+    details:not(.tategaki-content details)::details-content {
+        width: auto !important;
+        max-width: none !important;
+        margin-left: 0 !important;
+        padding-inline: 0 !important;
+        background: none !important;
+        box-shadow: none !important;
+        overflow: visible !important;
     }
 }
 

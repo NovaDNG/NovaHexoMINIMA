@@ -45,6 +45,28 @@
     font-style: normal;
 }
 
+/* Garamond Premier */
+@font-face {
+    font-family: "garamond-premier-pro", serif;
+    font-weight: 400;
+    font-style: normal;
+}
+@font-face {
+    font-family: "garamond-premier-pro", serif;
+    font-weight: 400;
+    font-style: italic;
+}
+@font-face {
+    font-family: "garamond-premier-pro", serif;
+    font-weight: 700;
+    font-style: normal;
+}
+@font-face {
+    font-family: "garamond-premier-pro", serif;
+    font-weight: 700;
+    font-style: italic;
+}
+
 /* Berkeley Mono - latin */
 @font-face {
     font-family: "Berkeley Mono";

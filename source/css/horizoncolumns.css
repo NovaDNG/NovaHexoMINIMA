@@ -96,6 +96,14 @@
     max-width: 560px;
   }
 
+  /* Keep any non-archive <details> panel within its horizontal column */
+  .hcol-body details::details-content {
+    width: 100%;
+    max-width: 100%;
+    margin-left: 0;
+    padding-inline: 1.5rem;
+  }
+
   /* Bare column: suppress the portrait ::before divider */
   .hcol-group--bare::before {
     display: none;

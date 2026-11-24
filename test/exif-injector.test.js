@@ -10,6 +10,7 @@ const {
   buildExifHTML,
   getExifClass,
   processHtml,
+  processPairs,
 } = require('../scripts/exif-injector');
 
 // ── formatAperture ────────────────────────────────────────
@@ -143,4 +144,53 @@ test('processHtml: paragraph with text + image is skipped', () => {
   const exifMap = { 'a.avif': 'f/2.8<br>...' };
   const result = processHtml(input, exifMap);
   assert.equal(result, input);
+});
+
+// ── processPairs (full-width flex pair) ──────────────────
+const PAIR_ROW = '<div style="display: flex; gap: 1.33rem; width: 100vw; translate: -50% 0;" >';
+const pairHtml = (a = 'a.avif', b = 'b.avif') =>
+  `${PAIR_ROW}\n  <div style="flex: 1">\n    <img src="${a}" alt="A" style="width: 100%;" />\n    </div>\n` +
+  `  <div style="flex: 1;">\n    <img src="${b}" alt="B" style="width: 100%;" />\n    </div>\n</div><br />`;
+const PAIR_EXIF = { 'a.avif': 'f/2.8<br>ISO 100', 'b.avif': 'f/4<br>ISO 200' };
+
+test('processPairs: labels outer photos and tags the row', () => {
+  const result = processPairs(pairHtml(), PAIR_EXIF);
+  assert.ok(result.includes('class="exif-pair"'), 'row gets exif-pair');
+  assert.ok(result.includes('<img src="a.avif" alt="A" style="width: 100%;" /><small class="exif exif-pair-left">f/2.8<br>ISO 100</small></div>'),
+    'left label sits inside the first photo wrapper');
+  assert.ok(result.includes('<small class="exif exif-pair-right">f/4<br>ISO 200</small></div>'), 'right label');
+  assert.ok(result.endsWith('</div><br />'), 'trailing markup preserved');
+});
+
+test('processPairs: only the photo with EXIF gets a label', () => {
+  const result = processPairs(pairHtml(), { 'b.avif': 'f/4' });
+  assert.ok(!result.includes('exif-pair-left'));
+  assert.ok(result.includes('exif-pair-right'));
+});
+
+test('processPairs: data-exif override and none', () => {
+  const html = pairHtml().replace('alt="A"', 'alt="A" data-exif="none"').replace('alt="B"', 'alt="B" data-exif="f/1.4<br>custom"');
+  const result = processPairs(html, PAIR_EXIF);
+  assert.ok(!result.includes('exif-pair-left'), 'none suppresses');
+  assert.ok(result.includes('<small class="exif exif-pair-right">f/1.4<br>custom</small>'), 'override verbatim');
+});
+
+test('processPairs: no EXIF leaves markup untouched', () => {
+  assert.equal(processPairs(pairHtml(), {}), pairHtml());
+});
+
+test('processPairs: flex row that is not full width is skipped', () => {
+  const html = pairHtml().replace('width: 100vw; ', '');
+  assert.equal(processPairs(html, PAIR_EXIF), html);
+});
+
+test('processPairs: existing class on the row is kept', () => {
+  const html = pairHtml().replace('<div style="display', '<div class="row" style="display');
+  assert.ok(processPairs(html, PAIR_EXIF).includes('class="exif-pair row"'));
+});
+
+test('processHtml: runs the pair pass alongside paragraphs', () => {
+  const result = processHtml(pairHtml() + '<p><img src="c.avif" alt="C"></p>', { ...PAIR_EXIF, 'c.avif': 'f/8' });
+  assert.ok(result.includes('exif-pair-left'));
+  assert.ok(result.includes('<small class="exif exif-right">f/8</small>'));
 });
