@@ -1,7 +1,10 @@
-<% var useTategaki = page.tategaki === true || page.tategaki === 'true'; %>
+<%
+  var useTategaki = page.tategaki === true || page.tategaki === 'true';
+  var renderedContent = page.yoishigure_index ? render_yoishigure_index(page.content) : page.content;
+%>
 
 <h2 class="mt-3"><%- page.title %></h2>
 
-<%- partial('partial/tategaki_content', { content: page.content, useTategaki: useTategaki }) %>
+<%- partial('partial/tategaki_content', { content: renderedContent, useTategaki: useTategaki }) %>
 <%- partial('partial/path_breadcrumb') %>
 <%- partial('partial/giscus') %>

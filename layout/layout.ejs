@@ -1,5 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<%
+  var docLang = String(page.lang || 'en').trim().toLowerCase();
+  if (docLang === 'jp') docLang = 'ja';
+%>
+<html lang="<%= docLang || 'en' %>">
 
 <head>
 

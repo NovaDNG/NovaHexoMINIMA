@@ -13,8 +13,81 @@
     visibility: hidden;
 }
 
+body.page-yoishigure .trans strong {
+    font-family: "Redaction-Bold", MetroSungPlus-TC, serif;
+    color: color-mix(in srgb, currentColor 72%, transparent);
+    font-size: x-large;
+}
+
+.yoi-random-verse {
+    text-align: center;
+    margin-bottom: 3.2rem;
+}
+
+.yoi-accent-summary {
+    color: #007bbb;
+}
+
+.yoi-starter-details {
+    margin-bottom: 2.2rem;
+}
+
+.yoi-starter-audio {
+    display: block;
+    margin-bottom: 2.4rem;
+}
+
+.yoi-starter-audio:last-child {
+    margin-bottom: 0.8rem;
+}
+
+.yoi-links-bar {
+    margin-bottom: 3.6rem;
+}
+
+.yoi-subalbum {
+    font-family: Garamond, serif;
+    font-style: italic;
+    font-weight: 700;
+}
+
+.yoi-caption {
+    text-align: center;
+    margin-bottom: 3.2rem;
+}
+
+.yoi-ord {
+    font-family: Garamond, serif;
+    font-weight: normal;
+    font-size: 1rem;
+}
+
+/* Quarter rest divider (𝄽 extracted from Noto Music, SIL OFL 1.1) */
+.yoi-rest {
+    --yoi-rest: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='25.6'%20height='75.5'%20viewBox='0%200%2025.6%2075.5'%3E%3Cpath%20d='M9.6,0l16,19.5q-5,5.9-7.7,10.2-2.7,4.3-2.7,8.7,0,3.7,2.4,7.8,2.4,4,7.6,10.2l-1.6,2.2q-4.4-2.8-8.2-2.8-2.8,0-4.2,1.9-1.4,1.8-1.4,4.4,0,3.2,1.3,6.1,1.4,2.8,3.7,5.4l-1.3,1.9q-6.9-5-10.2-9.1-3.3-4.1-3.3-8.9,0-4.3,2.7-6.3,2.7-2,6.5-2,3,0,7.8,2.3v-.2l-15.4-20.5q10.1-8.9,10.1-16.6,0-6.1-6.4-14.2z'/%3E%3C/svg%3E");
+    display: inline-block;
+    width: 0.85rem;
+    height: 2.5rem;
+    margin-left: 0.15rem;
+    vertical-align: middle;
+    font-size: 0;
+    line-height: 0;
+    user-select: none;
+    background-color: currentColor;
+    -webkit-mask-image: var(--yoi-rest);
+    -webkit-mask-position: center;
+    -webkit-mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    mask-image: var(--yoi-rest);
+    mask-position: center;
+    mask-size: contain;
+    mask-repeat: no-repeat;
+}
+
+.yoi-hidden { display: none !important; }
+
 /* Index page link colour override: blue instead of the default red accent */
-body.page-yoishigure .trans > :where(p, details, h3, h4, blockquote, ul, ol, table, center) a:not(.icon):not(.headerlink) {
+body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, center), [data-yoi-view] :where(p, details, h3, h4, h5)) a:not(.icon):not(.headerlink) {
     color: #007bbb;
     text-decoration: none;
     transition:
@@ -30,22 +103,27 @@ body.page-yoishigure .trans > :where(p, details, h3, h4, blockquote, ul, ol, tab
     background-position: 0 0;
 }
 
-body.page-yoishigure .trans > :where(p, details, h3, h4, blockquote, ul, ol, table, center) a:not(.icon):not(.headerlink):hover,
-body.page-yoishigure .trans > :where(p, details, h3, h4, blockquote, ul, ol, table, center) a:not(.icon):not(.headerlink):focus,
-body.page-yoishigure .trans > :where(p, details, h3, h4, blockquote, ul, ol, table, center) a:not(.icon):not(.headerlink).yoi-inline-panel-open-link,
-body.page-yoishigure .trans > :where(p, details, h3, h4, blockquote, ul, ol, table, center) a.yoi-page-search-hit-meta.is-active:not(.icon):not(.headerlink) {
+body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, center), [data-yoi-view] :where(p, details, h3, h4, h5)) a:not(.icon):not(.headerlink):hover,
+body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, center), [data-yoi-view] :where(p, details, h3, h4, h5)) a:not(.icon):not(.headerlink):focus,
+body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, center), [data-yoi-view] :where(p, details, h3, h4, h5)) a:not(.icon):not(.headerlink).yoi-inline-panel-open-link,
+body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, center), [data-yoi-view] :where(p, details, h3, h4, h5)) a.yoi-page-search-hit-meta.is-active:not(.icon):not(.headerlink) {
     background-position: 0 100%;
     color: #E9E6E2;
 }
 
-body.page-yoishigure .trans > :where(p, details, h3, h4, blockquote, ul, ol, table, center) a.yoi-page-search-hit-meta:not(.is-active):not(:hover):not(:focus):not(.icon):not(.headerlink) {
+body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, center), [data-yoi-view] :where(p, details, h3, h4, h5)) a.yoi-page-search-hit-meta:not(.is-active):not(:hover):not(:focus):not(.icon):not(.headerlink) {
     background-position: 0 0;
     text-decoration: underline #007bbb 2px;
 }
 
 body.page-yoishigure .yoi-float-nav a:not(.icon) { --link-hover-accent: #007bbb; }
 
-/* Sort control injected below the 歌詞翻譯 nav heading */
+/* Sort controls (main page + float-nav heading) */
+#yoi-sort-bar {
+    margin: 0.5em 0 1em;
+    font-size: 1.72rem;
+}
+
 .yoi-float-nav .yoi-nav-sort-bar {
     display: block;
     font-size: 1.72rem;
@@ -57,9 +135,24 @@ body.page-yoishigure .yoi-float-nav a:not(.icon) { --link-hover-accent: #007bbb;
     opacity: 0.87;
 }
 
+#yoi-sort-bar [data-sort],
 .yoi-float-nav [data-nav-sort] {
+    appearance: none;
+    -webkit-appearance: none;
+    display: inline;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background-color: transparent;
+    font: inherit;
+    letter-spacing: normal;
+    text-transform: none;
+    line-height: inherit;
     cursor: pointer;
     color: #007bbb;
+    text-decoration: none;
     transition:
         color 0.2s ease-out,
         background-position 0.2s ease-out;
@@ -73,16 +166,31 @@ body.page-yoishigure .yoi-float-nav a:not(.icon) { --link-hover-accent: #007bbb;
     background-position: 0 0;
 }
 
+#yoi-sort-bar [data-sort]:hover,
 .yoi-float-nav [data-nav-sort]:hover {
     background-position: 0 100%;
     color: #E9E6E2;
 }
 
+#yoi-sort-bar [data-sort]:focus:not(:focus-visible),
+.yoi-float-nav [data-nav-sort]:focus:not(:focus-visible) {
+    color: #007bbb;
+}
+
+#yoi-sort-bar [data-sort]:focus-visible,
+.yoi-float-nav [data-nav-sort]:focus-visible {
+    outline: 2px solid #007bbb;
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
+#yoi-sort-bar [data-sort].active,
 .yoi-float-nav [data-nav-sort].active {
     text-decoration: underline #007bbb 2px;
 }
 
-html.darkmode .yoi-float-nav [data-nav-sort] {
+html.darkmode .yoi-float-nav [data-nav-sort],
+html.darkmode .yoi-float-nav [data-nav-sort]:focus:not(:focus-visible) {
     color: color-mix(in srgb, #007bbb 80%, transparent);
 }
 
@@ -271,6 +379,7 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
 }
 
 .yoi-float-nav__search {
+    display: block;
     grid-column: 2;
     grid-row: 1;
     margin: 1.2rem 1.25rem 0.82rem 1rem;

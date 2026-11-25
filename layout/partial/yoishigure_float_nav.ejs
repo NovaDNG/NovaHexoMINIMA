@@ -24,7 +24,7 @@
       <button class="yoi-float-nav__search-toggle" type="button" aria-label="搜尋">搜尋</button>
     </h4>
   </div>
-  <div class="yoi-float-nav__search" role="search" aria-label="搜尋本頁內容">
+  <search class="yoi-float-nav__search" aria-label="搜尋本頁內容">
     <input
       type="search"
       class="yoi-float-nav__search-input"
@@ -37,7 +37,7 @@
       <button type="button" class="yoi-float-nav__search-btn" data-yoi-search-nav="-1" aria-label="Previous match"><svg width="0.9em" height="0.9em" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><polygon points="5,2 9,8 1,8"/></svg></button>
       <button type="button" class="yoi-float-nav__search-btn" data-yoi-search-nav="1" aria-label="Next match"><svg width="0.9em" height="0.9em" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><polygon points="5,8 9,2 1,2"/></svg></button>
     </div>
-  </div>
+  </search>
   <nav class="yoi-float-nav__list" aria-label="Page sections"></nav>
 </aside>
 
@@ -52,7 +52,7 @@
       var list = nav.querySelector('.yoi-float-nav__list');
       if (!list) return;
 
-      list.innerHTML = '';
+      list.replaceChildren();
 
       var items;
       if (customItems) {
@@ -62,6 +62,7 @@
         if (!scope) return;
         items = [];
         Array.prototype.slice.call(scope.querySelectorAll('h3[id], h4[id]')).forEach(function (heading) {
+          if (heading.closest && heading.closest('[hidden], .yoi-hidden')) return;
           var level = parseInt(heading.tagName.charAt(1), 10);
           // Clone so we can strip headerlink anchors without touching the page
           var clone = heading.cloneNode(true);
@@ -73,7 +74,10 @@
           items.push({ id: heading.id, text: text, level: level });
         });
         if (!items.length) {
-          list.innerHTML = '<p class="yoi-float-nav__empty">No headings found.</p>';
+          var emptyP = document.createElement('p');
+          emptyP.className = 'yoi-float-nav__empty';
+          emptyP.textContent = 'No headings found.';
+          list.replaceChildren(emptyP);
           return;
         }
       }
@@ -118,18 +122,22 @@
       bar.className = 'yoi-nav-sort-bar';
       bar.appendChild(document.createTextNode('按'));
 
-      var dateSpan = document.createElement('span');
-      dateSpan.setAttribute('data-nav-sort', 'date');
-      dateSpan.textContent = '釋出日期';
-      if (activeSort === 'date') dateSpan.className = 'active';
-      bar.appendChild(dateSpan);
+      var dateBtn = document.createElement('button');
+      dateBtn.type = 'button';
+      dateBtn.setAttribute('data-nav-sort', 'date');
+      dateBtn.setAttribute('aria-pressed', activeSort === 'date' ? 'true' : 'false');
+      dateBtn.textContent = '釋出日期';
+      if (activeSort === 'date') dateBtn.className = 'active';
+      bar.appendChild(dateBtn);
       bar.appendChild(document.createTextNode('/'));
 
-      var origSpan = document.createElement('span');
-      origSpan.setAttribute('data-nav-sort', 'orig');
-      origSpan.textContent = '分類';
-      if (activeSort === 'orig') origSpan.className = 'active';
-      bar.appendChild(origSpan);
+      var origBtn = document.createElement('button');
+      origBtn.type = 'button';
+      origBtn.setAttribute('data-nav-sort', 'orig');
+      origBtn.setAttribute('aria-pressed', activeSort === 'orig' ? 'true' : 'false');
+      origBtn.textContent = '分類';
+      if (activeSort === 'orig') origBtn.className = 'active';
+      bar.appendChild(origBtn);
       bar.appendChild(document.createTextNode('排列'));
 
       bar.addEventListener('click', function (e) {
@@ -254,6 +262,7 @@
             if (!node || !node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
             var parent = node.parentElement;
             if (!parent) return NodeFilter.FILTER_REJECT;
+            if (parent.closest('[hidden], .yoi-hidden')) return NodeFilter.FILTER_REJECT;
             if (parent.closest('.yoi-float-nav')) return NodeFilter.FILTER_REJECT;
             if (parent.closest('.yoi-inline-panel')) return NodeFilter.FILTER_REJECT;
             if (parent.closest('script, style, code, pre, textarea, noscript')) return NodeFilter.FILTER_REJECT;
@@ -297,6 +306,7 @@
 
         var metaCandidates = Array.prototype.slice.call(scope.querySelectorAll(META_SELECTOR));
         metaCandidates.forEach(function (el) {
+          if (el.closest && el.closest('[hidden], .yoi-hidden')) return;
           var meta = '';
           if (el.hasAttribute && el.hasAttribute('data-yoi-search')) {
             meta += ' ' + String(el.getAttribute('data-yoi-search') || '');
