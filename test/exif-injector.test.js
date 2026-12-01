@@ -11,6 +11,7 @@ const {
   getExifClass,
   processHtml,
   processPairs,
+  buildDuo,
 } = require('../scripts/exif-injector');
 
 // ── formatAperture ────────────────────────────────────────
@@ -139,6 +140,22 @@ test('processHtml: gallery paragraph gets gallery classes', () => {
   assert.ok(!result.includes('exif-para'), 'gallery paragraph does not get exif-para');
 });
 
+test('processHtml: gallery labels follow their own photo', () => {
+  const input = '<p><img src="a.avif" alt="A _gallery <"><img src="b.avif" alt="B _gallery >"></p>';
+  const result = processHtml(input, { 'a.avif': 'EA', 'b.avif': 'EB' });
+  assert.ok(result.includes('alt="A _gallery <"><small class="exif exif-gallery-left">EA</small><img src="b.avif"'),
+    'left label sits between the two photos');
+  assert.ok(result.includes('alt="B _gallery >"><small class="exif exif-gallery-right">EB</small></p>'),
+    'right label follows the second photo');
+});
+
+test('processHtml: label follows the link around a linked photo', () => {
+  const input = '<p><a href="/x"><img src="a.avif" alt="A"></a><img src="b.avif" alt="B"></p>';
+  const result = processHtml(input, { 'a.avif': 'EA', 'b.avif': 'EB' });
+  assert.ok(result.includes('</a><small class="exif exif-right">EA</small><img src="b.avif"'),
+    'label sits outside the link, before the next photo');
+});
+
 test('processHtml: paragraph with text + image is skipped', () => {
   const input = '<p>Some text <img src="a.avif" alt="photo"> more text</p>';
   const exifMap = { 'a.avif': 'f/2.8<br>...' };
@@ -187,6 +204,85 @@ test('processPairs: flex row that is not full width is skipped', () => {
 test('processPairs: existing class on the row is kept', () => {
   const html = pairHtml().replace('<div style="display', '<div class="row" style="display');
   assert.ok(processPairs(html, PAIR_EXIF).includes('class="exif-pair row"'));
+});
+
+// ── duo panel: one EXIF panel for side-by-side photos ────
+const DUO = (l, r, kind) => `<div class="exif-duo exif-duo--${kind}">` +
+  (l ? `<small class="exif-duo__l">${l}</small>` : '') + (r ? `<small class="exif-duo__r">${r}</small>` : '') + '</div>';
+const G = (alt, src) => `<img src="${src}" alt="${alt}">`;
+
+test('buildDuo: both sides', () => {
+  assert.equal(buildDuo('EA', 'EB', 'pair'),
+    '<div class="exif-duo exif-duo--pair"><small class="exif-duo__l">EA</small><small class="exif-duo__r">EB</small></div>');
+});
+
+test('buildDuo: right only', () => {
+  assert.equal(buildDuo(null, 'EB', 'gallery'),
+    '<div class="exif-duo exif-duo--gallery"><small class="exif-duo__r">EB</small></div>');
+});
+
+test('buildDuo: none → empty string', () => {
+  assert.equal(buildDuo(null, null, 'pair'), '');
+});
+
+test('processPairs: appends a pair duo after the row', () => {
+  const result = processPairs(pairHtml(), PAIR_EXIF);
+  assert.ok(result.includes('</div></div>' + DUO('f/2.8<br>ISO 100', 'f/4<br>ISO 200', 'pair') + '<br />'),
+    'duo follows the row, before the trailing markup');
+});
+
+test('processPairs: one-sided pair gets a one-sided duo', () => {
+  const result = processPairs(pairHtml(), { 'b.avif': 'f/4' });
+  assert.ok(result.includes(DUO(null, 'f/4', 'pair')));
+});
+
+test('processHtml: two one-photo gallery paragraphs get one duo after the second', () => {
+  const input = `<p>${G('A _gallery <', 'a.avif')}</p>\n<p>${G('B _gallery >', 'b.avif')}</p><p>text</p>`;
+  const result = processHtml(input, { 'a.avif': 'EA', 'b.avif': 'EB' });
+  assert.equal(result.match(/<p class="exif-duo-src">/g).length, 2, 'both gallery paragraphs marked');
+  assert.ok(result.includes('</p>' + DUO('EA', 'EB', 'gallery') + '<p>text</p>'), 'duo after the second paragraph');
+  assert.equal(result.match(/exif-duo--gallery/g).length, 1, 'exactly one duo');
+});
+
+test('processHtml: one paragraph with both gallery photos gets a duo', () => {
+  const input = `<p>${G('A _gallery <', 'a.avif')}${G('B _gallery >', 'b.avif')}</p>`;
+  const result = processHtml(input, { 'a.avif': 'EA', 'b.avif': 'EB' });
+  assert.ok(result.startsWith('<p class="exif-duo-src">'));
+  assert.ok(result.endsWith('</p>' + DUO('EA', 'EB', 'gallery')));
+});
+
+test('processHtml: run of four gallery photos gets two duos', () => {
+  const input = ['a', 'b', 'c', 'd']
+    .map((s, i) => `<p>${G(`${s.toUpperCase()} _gallery ${i % 2 ? '>' : '<'}`, `${s}.avif`)}</p>`).join('\n');
+  const result = processHtml(input, { 'a.avif': 'EA', 'b.avif': 'EB', 'c.avif': 'EC', 'd.avif': 'ED' });
+  assert.deepEqual(result.match(/<div class="exif-duo[^>]*>.*?<\/div>/g),
+    [DUO('EA', 'EB', 'gallery'), DUO('EC', 'ED', 'gallery')]);
+  assert.ok(result.includes('EB</small></p>' + DUO('EA', 'EB', 'gallery') + '\n<p class="exif-duo-src">'),
+    'first duo closes the first row');
+});
+
+test('processHtml: only one photo of a gallery pair has EXIF', () => {
+  const input = `<p>${G('A _gallery <', 'a.avif')}</p>\n<p>${G('B _gallery >', 'b.avif')}</p>`;
+  const result = processHtml(input, { 'b.avif': 'EB' });
+  assert.equal(result.match(/<p class="exif-duo-src">/g).length, 2, 'the photo without EXIF is still marked');
+  assert.ok(result.endsWith(DUO(null, 'EB', 'gallery')));
+});
+
+test('processHtml: sides follow the < > flags, not DOM order', () => {
+  const input = `<p>${G('B _gallery &gt;', 'b.avif')}</p><p>${G('A _gallery &lt;', 'a.avif')}</p>`;
+  const result = processHtml(input, { 'a.avif': 'EA', 'b.avif': 'EB' });
+  assert.ok(result.endsWith(DUO('EA', 'EB', 'gallery')));
+});
+
+test('processHtml: lone gallery photo gets a one-sided duo', () => {
+  const input = `<p>${G('A _gallery >', 'a.avif')}</p><p>text</p>`;
+  const result = processHtml(input, { 'a.avif': 'EA' });
+  assert.ok(result.includes('</p>' + DUO(null, 'EA', 'gallery') + '<p>text</p>'));
+});
+
+test('processHtml: gallery without EXIF is untouched', () => {
+  const input = `<p>${G('A _gallery <', 'a.avif')}</p>\n<p>${G('B _gallery >', 'b.avif')}</p>`;
+  assert.equal(processHtml(input, {}), input);
 });
 
 test('processHtml: runs the pair pass alongside paragraphs', () => {

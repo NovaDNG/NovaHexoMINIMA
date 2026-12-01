@@ -330,6 +330,12 @@ img {
     vertical-align: bottom; /* removes inline baseline gap without negative margin */
 }
 
+/* Reserve exact rendered dimensions before lazy images download, while honoring
+   both max-width and max-height: 100vh without distorting portrait aspect ratios. */
+img[style*="--img-w"] {
+    width: min(calc(var(--img-w) * 1px), 100%, calc(100vh * var(--img-w) / var(--img-h)));
+}
+
 img.noshadow {
     box-shadow: none;
     -webkit-box-shadow: none;
@@ -364,6 +370,10 @@ p[data-mm] {
         margin-bottom: 2.5%;
     }
 
+    img[alt~="_gallery"][style*="--img-w"] {
+        width: min(calc(var(--img-w) * 1px), 49.25%, calc(100vh * var(--img-w) / var(--img-h)));
+    }
+
     img[alt$=">"] {
         float: right;
     }
@@ -390,6 +400,10 @@ p[data-mm] {
         left: 50%;
         transform: translateX(-50%);
         max-width: min(120%, 100vw);
+    }
+
+    .container img[style*="--img-w"]:where(:not(.icon):not(.random-frame__img):not([alt~="_gallery"]):not([alt$=">"]):not([alt$="<"]):not([alt$="><"])) {
+        width: min(calc(var(--img-w) * 1px), 120%, 100vw, calc(100vh * var(--img-w) / var(--img-h)));
     }
 
     /* Gap below each break-out image inside a <p> so that consecutive images
@@ -423,7 +437,10 @@ p[data-mm] {
 
     /* Keep text after gallery from wrapping around floated images */
     .container p:has(img[alt~="_gallery"]) + p:not(:has(img[alt~="_gallery"])),
-    .container p:has(img[alt~="_gallery"]) + blockquote {
+    .container p:has(img[alt~="_gallery"]) + blockquote,
+    /* …also when the gallery's EXIF duo sits in between (hidden at ≥1060px) */
+    .container .exif-duo + p:not(:has(img[alt~="_gallery"])),
+    .container .exif-duo + blockquote {
         clear: both;
     }
 
@@ -447,6 +464,55 @@ p[data-mm] {
     }
 }
 
+/* Phones (<550px): photos go edge to edge. None of the break-out rules above
+   reach this width, so every photo — _xpan panoramas included — sat inside the
+   32px gutters. Gallery pairs are included: below 550px they already stack as
+   single photos. Videos/embeds keep the column width, and the site logos are
+   left alone. Photos narrower than the screen (small images, portraits capped
+   at 100vh) keep their own size, centred. (On ≤900px tategaki pages user.css
+   keeps photos at the column width, and wins by load order.) */
+@media (max-width: 549px) {
+    .container img:not(.icon):not(.random-frame__img):not(#logoLight):not(#logoDark) {
+        display: block;
+        position: relative;
+        left: 50%;
+        transform: translateX(-50%);
+        max-width: 100vw;
+    }
+
+    .container img[style*="--img-w"]:where(:not(.icon):not(.random-frame__img):not(#logoLight):not(#logoDark)) {
+        width: min(calc(var(--img-w) * 1px), 100vw, calc(100vh * var(--img-w) / var(--img-h)));
+    }
+
+    /* Same 1.33rem gap as wider screens between photos sharing one <p> */
+    .container p > img:not(.icon) {
+        margin-bottom: 1.33rem;
+    }
+
+    .container p > img:not(.icon):last-of-type {
+        margin-bottom: 0;
+    }
+
+    /* Photo links as on wider screens. A Flickr embed link is inline-block,
+       so it shrink-wraps the 100vw photo and the photo centres on the link
+       instead of the column (32px off-screen right). As a block it centres
+       correctly, and Flickr's iframe then copies that edge-to-edge size. */
+    .container a:has(> img:not(.icon)) {
+        display: block;
+        text-decoration: none;
+        background: none;
+    }
+
+    /* Flickr's script swaps that link + photo for a slideshow iframe, copying
+       the photo's edge-to-edge width but not its centring. It is a photo
+       album, not a video, so centre it like the photos. */
+    .container .flickr-embed-frame {
+        position: relative;
+        left: 50%;
+        transform: translateX(-50%);
+    }
+}
+
 /* ============================================================
    EXIF LABELS
    ============================================================ */
@@ -457,10 +523,10 @@ p[data-mm] {
    the content-box top, keeping .exif top:0 flush with the image top.    */
 .exif-para { position: relative; line-height: 0; }
 
-/* Base label — only injected when EXIF data is present */
-.exif {
-    position: absolute;
-    top: 0;
+/* EXIF text — the per-photo label and the shared side-by-side panel
+   (.exif-duo, below 1060px only) */
+.exif,
+.exif-duo {
     font-size: 1.3rem;
     font-weight: 600;
     font-family: "Berkeley Mono", "iA Writer Mono", ui-monospace, monospace;
@@ -470,6 +536,23 @@ p[data-mm] {
     letter-spacing: 0.03em;
     pointer-events: none;
     text-transform: none;
+}
+
+.exif-duo { display: none; }
+
+/* The duo's columns are <small>s: undo typo.css's small (85%, uppercase,
+   lighter) so they read exactly like the label */
+.exif-duo > small {
+    font: inherit;
+    color: inherit;
+    text-transform: inherit;
+    letter-spacing: inherit;
+}
+
+/* Base label — only injected when EXIF data is present */
+.exif {
+    position: absolute;
+    top: 0;
     opacity: 0;
     transition: opacity 0.2s ease-in-out;
 }
@@ -499,13 +582,105 @@ p:hover > .exif { opacity: 1; }
 .exif-pair > div:hover > .exif { opacity: 1; }
 
 /* Dark mode */
-html.darkmode .exif { color: rgba(200, 190, 185, 0.38); }
+html.darkmode .exif,
+html.darkmode .exif-duo { color: rgba(200, 190, 185, 0.38); }
 
-/* Hide when viewport is too narrow for side space.
-   Full-bleed image = min(844.8px, 100vw); space appears only
-   when viewport > 844.8px; need ~70px gap → threshold 1060px  */
+/* Below 1060px there's no room beside the photo for the hover label
+   (full-bleed image = min(844.8px, 100vw); a ~70px side gap needs 1060px),
+   so the label becomes a collapsed panel directly under its photo that a
+   tap opens (exif_panel_script.ejs), with the <details> panel's full-bleed
+   recessed look and slide. Side-by-side photos open the one shared
+   .exif-duo panel the build puts after them; photo R's EXIF right-aligned.
+   Panels ignore taps (pointer-events: none) so the right-edge nav rail
+   under an open panel stays clickable at 769–1059px. */
 @media (max-width: 1059px) {
-    .exif { display: none; }
+    .exif,
+    .exif-duo {
+        --details-shadow-color: rgba(80, 0, 0, 0.16);
+        position: static;
+        box-sizing: border-box;
+        width: 100vw;
+        max-width: 100vw;
+        margin-left: calc(50% - 50vw);
+        padding: 0 max(32px, calc(50vw - 352px));
+        block-size: 0;
+        overflow: clip;
+        visibility: hidden;
+        opacity: 1;
+        text-align: left;
+        background: #DADAD8;
+        box-shadow:
+            inset 0 4px 12px -2px var(--details-shadow-color),
+            inset 0 -2px 4px -1px var(--details-shadow-color);
+        interpolate-size: allow-keywords;
+    }
+
+    .exif { display: block; }
+    .exif-duo { display: flex; clear: both; }
+    .exif-duo__r { margin-left: auto; text-align: right; }
+
+    .exif.is-open,
+    .exif-duo.is-open {
+        block-size: auto;
+        padding-block: 1.33rem;
+        visibility: visible;
+    }
+
+    body.page-yoishigure :is(.exif, .exif-duo) {
+        --details-shadow-color: rgba(0, 123, 187, 0.12);
+    }
+
+    html.darkmode :is(.exif, .exif-duo) {
+        background: transparent;
+        box-shadow:
+            inset 0 4px 8px -2px var(--details-shadow-color),
+            inset 0 -2px 2px -1px var(--details-shadow-color);
+    }
+
+    /* Pair rows show their EXIF in the shared duo */
+    .exif-pair .exif { display: none; }
+
+    /* No gap between a photo and its panel. When more photos follow in the
+       same paragraph, the panel takes over the photo's 1.33rem gap. */
+    .container p > img:not(.icon):has(+ .exif) { margin-bottom: 0; }
+    .container p > img + .exif:not(:last-child) { margin-bottom: 1.33rem; }
+
+    @media (hover: hover) {
+        .container p > img:has(+ .exif),
+        .exif-pair img,
+        p.exif-duo-src img {
+            cursor: pointer;
+        }
+    }
+}
+
+/* 550–1059px: gallery pairs float side by side, so their EXIF opens in the
+   shared duo. The photos give up their 2.5% float gap (of the gallery <p>'s
+   min(120%, 100vw) width) so the duo opens flush under them, and the duo
+   carries that gap instead, so a closed duo leaves the spacing unchanged. */
+@media (min-width: 550px) and (max-width: 1059px) {
+    .exif-gallery-left,
+    .exif-gallery-right { display: none; }
+
+    .container p.exif-duo-src > img { margin-bottom: 0; }
+    .exif-duo--gallery { margin-bottom: calc(0.025 * min(120%, 100vw)); }
+}
+
+/* Below 550px gallery photos stack, so each opens its own label instead */
+@media (max-width: 549px) {
+    .exif-duo--gallery { display: none; }
+}
+
+@media (max-width: 1059px) and (prefers-reduced-motion: no-preference) {
+    @supports (interpolate-size: allow-keywords) {
+        .exif,
+        .exif-duo {
+            transition-property: block-size, padding-block, visibility;
+            transition-duration: calc(var(--details-anim-ms) * 1ms);
+            transition-timing-function: ease-in;
+            transition-behavior: allow-discrete;
+        }
+    }
 }
 
 /* Cut-corner reveal for xpan and full-width pair photos: on hover the
@@ -741,6 +916,20 @@ html.darkmode a:not(.icon) ruby rt {
     gap: 1.15rem 3.33rem;
     margin-bottom: 4rem;
     line-height: 166%;
+}
+
+/* Post/page layouts render no logo row after #footer, so wherever nothing
+   follows it in flow — no pheader (breadcrumb pages), or the pheader
+   detached as the fixed right rail (>768px) — #footer ends the page. Give
+   it the same 5rem end space the .mb-2 logo row leaves on other layouts. */
+body:not(:has(#pheader)) #footer:last-child {
+    margin-bottom: 5rem;
+}
+
+@media (min-width: 769px) {
+    #footer:last-child {
+        margin-bottom: 5rem;
+    }
 }
 
 #madewith {
@@ -1005,9 +1194,41 @@ html.darkmode #logoDark {
    ============================================================ */
 
 .depth-breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.4rem 2rem;
     margin-top: 5rem;
     margin-bottom: 1.2rem;
     font-family: "Berkeley Mono", "HYQiHei-50S", FZYouHei_GBK, "IBM Plex Sans SC", "Source Han Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.depth-breadcrumb__next {
+    margin-left: auto;
+    white-space: nowrap;
+}
+
+/* ============================================================
+   POST SERIES NAVIGATION
+   ============================================================ */
+
+.post-series p {
+    margin-bottom: 2.5rem;
+}
+
+.post-series__current {
+    font-weight: 700;
+}
+
+.post-series__paren {
+    font-weight: 600;
+    font-size: 0.87em;
+    color: color-mix(in srgb, currentColor 72%, transparent);
+}
+
+.post-series__current .post-series__paren {
+    font-weight: 700;
 }
 
 .depth-breadcrumb__sep {
@@ -1165,7 +1386,11 @@ details:not(.tategaki-content details) > :last-child:not(:has(img[alt~="_gallery
     iframe.giscus-frame,
     background,
     .mode,
-    .exif {
+    .depth-breadcrumb__next,
+    .post-series,
+    .post-series-rule,
+    .exif,
+    .exif-duo {
         display: none !important;
     }
     a, a > strong, a > b {
@@ -1270,7 +1495,7 @@ details:not(.tategaki-content details) > :last-child:not(:has(img[alt~="_gallery
     display: flex;
     gap: 1.87rem;
     align-items: flex-start; /* pin year label to top of the group */
-    margin-bottom: 24px;
+    margin-bottom: 2.4rem; /* same stacked spacing as .hcol-group */
 }
 
 /* Vertical Japanese formal-numeral year label (弐零弐陸 style).
@@ -1341,12 +1566,14 @@ details:not(.tategaki-content details) > :last-child:not(:has(img[alt~="_gallery
         /* Full-bleed: escape the centered .container */
         width: 100vw;
         margin-left: calc(50% - 50vw);
-        /* Align the first column with the container content edge.
-           max(32px, calc(50vw - 352px)) resolves to the container's
-           content left offset (50vw minus half of 704px content width)
-           on wide viewports, falling back to the container's own 32px
-           padding on narrow ones. 352 = (768 - 2*32) / 2 */
-        padding-left: max(32px, calc(50vw - 412px));
+        /* Hang the year label in the left margin so the post titles line
+           up with the text column. calc(50vw - 352px) is the container's
+           content left offset (352 = (768 - 2*32) / 2); subtracting the
+           label (2.33em, one vertical line at line-height 1) and the group
+           gap (1.87rem) moves the label out past that edge — the same hang
+           as .yoi-sorted-item in yoishigure.css. Falls back to the
+           container's own 32px padding on narrow landscape screens. */
+        padding-left: max(32px, calc(50vw - 352px - 2.33em - 1.87rem));
         padding-right: 32px;
         box-sizing: border-box;
         mask-image: linear-gradient(
@@ -1359,12 +1586,12 @@ details:not(.tategaki-content details) > :last-child:not(:has(img[alt~="_gallery
     }
 
     /* Remove the vertical gap used in the stacked layout — horizontal
-       spacing between columns is handled by the parent gap above.
-       flex-shrink: 0 prevents columns from compressing below their
-       natural content width when many years are shown at once. */
+       spacing between columns is handled by the parent gap above (same
+       as .hcol-scroll). flex-shrink: 0 prevents columns from compressing
+       below their natural content width when many years are shown at once. */
     .archive-scroll .archive-year-group {
         flex-shrink: 0;
-        margin: 0 16px 16px 0;
+        margin: 0;
     }
 }
 
@@ -1445,7 +1672,10 @@ html.darkmode .yoi-inline-panel {
    ============================================================ */
 
 .random-frame {
-    margin-block: 16px;
+    /* No top margin: what precedes it (the header's <hr> on /random, the
+       h3 on 404) already supplies the standard 2.5rem, and the header's
+       floated column keeps that margin from collapsing with this one. */
+    margin-block: 0 16px;
     text-align: center; /* centers the inline <img> inside the block-level <a> */
 }
 

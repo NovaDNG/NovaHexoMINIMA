@@ -89,13 +89,65 @@
       }
 
       // Set scrollLeft while suppressing "user interacted" detection.
+      var programmaticScrollRaf = 0;
       function setProgrammaticScrollLeft(next) {
         if (el.scrollLeft === next) return;
         isProgrammaticScroll = true;
         el.scrollLeft = next;
-        requestAnimationFrame(function () {
-          isProgrammaticScroll = false;
+        if (programmaticScrollRaf) cancelAnimationFrame(programmaticScrollRaf);
+        programmaticScrollRaf = requestAnimationFrame(function () {
+          programmaticScrollRaf = requestAnimationFrame(function () {
+            programmaticScrollRaf = 0;
+            isProgrammaticScroll = false;
+          });
         });
+      }
+
+      // Resolve an in-container anchor target from location.hash (ignoring text fragments).
+      function resolveHashTarget() {
+        if (!content || !location.hash || location.hash.length < 2) return null;
+        var rawId = location.hash.slice(1).split(':~:')[0];
+        if (!rawId) return null;
+        var decodedId = rawId;
+        try { decodedId = decodeURIComponent(rawId); } catch (e) {}
+        var target = document.getElementById(decodedId) || document.getElementById(rawId);
+        if (!target || !content.contains(target)) return null;
+        return target;
+      }
+
+      // Open any closed ancestor <details> inside the container so a hash target has geometry.
+      function openAncestorDetails(node) {
+        var det = node && node.closest ? node.closest('details') : null;
+        while (det && content && content.contains(det)) {
+          det.open = true;
+          det = det.parentElement && det.parentElement.closest ? det.parentElement.closest('details') : null;
+        }
+      }
+
+      // Horizontally align a target element inside vertical-rl .js-tategaki-scroll so its
+      // right (reading-start) edge sits comfortably inside the right-edge fade mask.
+      function scrollToTarget(target) {
+        if (mobileQuery.matches || !target) return false;
+
+        openAncestorDetails(target);
+
+        var maxScrollLeft = el.scrollWidth - el.clientWidth;
+        if (maxScrollLeft <= 0) {
+          updateEdgeFadeState();
+          return true;
+        }
+
+        var elRect = el.getBoundingClientRect();
+        var tRect = target.getBoundingClientRect();
+        if (elRect.width <= 0 || (tRect.width === 0 && tRect.height === 0)) return false;
+
+        // Clear the desktop 3.33em edge-fade mask (see user.css) with breathing room.
+        var baseFontPx = parseFloat(getComputedStyle(content).fontSize) || 18;
+        var rightMargin = Math.min(el.clientWidth * 0.25, Math.max(80, Math.round(baseFontPx * 4.5)));
+        var next = el.scrollLeft + (tRect.right - elRect.right + rightMargin);
+        next = Math.max(0, Math.min(maxScrollLeft, Math.round(next)));
+        setProgrammaticScrollLeft(next);
+        return true;
       }
 
       // Keep vertical-rl content initially aligned to the rightmost column.
@@ -109,6 +161,17 @@
         }
 
         setProgrammaticScrollLeft(maxScrollLeft);
+      }
+
+      // Align initially to the hash target if present inside this container,
+      // otherwise align to the rightmost column (vertical-rl reading start).
+      function alignToInitialPosition() {
+        if (mobileQuery.matches || userInteracted) return;
+
+        var target = resolveHashTarget();
+        if (target && scrollToTarget(target)) return;
+
+        scrollToRightEdge();
       }
 
       // Store viewport position as offset from the right edge.
@@ -135,11 +198,11 @@
         setProgrammaticScrollLeft(next);
       }
 
-      // Any non-programmatic scroll means user has taken control;
-      // stop future auto realignment.
+      // Any non-programmatic scroll after reveal means user has taken control;
+      // stop future auto realignment. Ignore pre-reveal native fragment scrolls.
       el.addEventListener('scroll', function () {
         updateEdgeFadeState();
-        if (isProgrammaticScroll) return;
+        if (isProgrammaticScroll || !viewportRevealed) return;
         userInteracted = true;
       }, { passive: true });
 
@@ -264,8 +327,10 @@
  
       // Shared initializer used by first paint and viewport mode changes.
       function initializeViewport() {
+        var hashTarget = resolveHashTarget();
+        if (hashTarget) openAncestorDetails(hashTarget);
         computeAndApplyDynamicHeight();
-        scrollToRightEdge();
+        alignToInitialPosition();
         revealViewport();
       }
 
@@ -362,6 +427,31 @@
         mobileQuery.addListener(handleViewportChange);
       }
 
+      // Support in-page #hash navigation and browser Back/Forward across anchors.
+      function scrollToCurrentHash() {
+        var target = resolveHashTarget();
+        if (!target) return;
+        openAncestorDetails(target);
+        if (mobileQuery.matches) return;
+        computeAndApplyDynamicHeight();
+        scrollToTarget(target);
+        var elTop = el.getBoundingClientRect().top;
+        if (elTop < 0 || elTop > window.innerHeight * 0.5) {
+          window.scrollTo(0, Math.max(0, Math.round(window.scrollY + elTop - 24)));
+        }
+      }
+
+      window.addEventListener('hashchange', scrollToCurrentHash);
+
+      document.addEventListener('click', function (event) {
+        var a = event.target && event.target.closest ? event.target.closest('a[href^="#"]') : null;
+        if (!a || a.hash !== location.hash) return;
+        var target = resolveHashTarget();
+        if (!target || mobileQuery.matches) return;
+        event.preventDefault();
+        scrollToCurrentHash();
+      });
+
       // Re-measure after fonts finish loading — glyph metrics affect column height.
       // Use the `loadingdone` event rather than `fonts.ready`, because the
       // latter resolves immediately when no fonts are *currently* loading —
@@ -372,7 +462,7 @@
           if (!initialViewportReady) return;
           requestAnimationFrame(function () {
             computeAndApplyDynamicHeight();
-            if (!userInteracted) scrollToRightEdge();
+            if (!userInteracted) alignToInitialPosition();
           });
         });
       }

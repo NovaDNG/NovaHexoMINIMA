@@ -57,6 +57,7 @@
       if (url.origin !== window.location.origin) return false;
       if (!/^\/Works\/Yoishigure\//.test(url.pathname)) return false;
       if (/\/Works\/Yoishigure\/?$/i.test(url.pathname)) return false;
+      if (/^\/Works\/Yoishigure\/HonoRuka(?:\/|$)/i.test(url.pathname)) return false;
       if (/\.m4a$/i.test(url.pathname)) return false;
       return true;
     }

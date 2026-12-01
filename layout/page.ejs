@@ -1,6 +1,7 @@
 <%
   var useTategaki = page.tategaki === true || page.tategaki === 'true';
   var renderedContent = page.yoishigure_index ? render_yoishigure_index(page.content) : page.content;
+  renderedContent = render_honoruka_page(renderedContent, page);
 %>
 
 <h2 class="mt-3"><%- page.title %></h2>

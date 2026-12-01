@@ -13,7 +13,7 @@
     visibility: hidden;
 }
 
-body.page-yoishigure .trans strong {
+body.page-yoishigure:not(.page-yoishigure-sub) .trans strong {
     font-family: "Redaction-Bold", MetroSungPlus-TC, serif;
     color: color-mix(in srgb, currentColor 72%, transparent);
     font-size: x-large;
@@ -46,18 +46,26 @@ body.page-yoishigure .trans strong {
 }
 
 .yoi-subalbum {
-    font-family: Garamond, serif;
+    font-family: "garamond-premier-pro", "eb-garamond", serif;
     font-style: italic;
     font-weight: 700;
+    font-feature-settings: "liga", "calt", "dlig", "swsh" 2;
 }
 
 .yoi-caption {
     text-align: center;
-    margin-bottom: 3.2rem;
+    font-family: "garamond-premier-pro", "eb-garamond", serif;
+    font-size: 110%;
+    /* Match a post's <center>…</center><br> caption: the image paragraph's
+       1em margin above it, and one empty body line below (1.67 × 1.72rem ≈
+       28.7px). Padding, not margin, because that <br> line box doesn't
+       collapse into a following heading's margin either. */
+    margin-bottom: 0;
+    padding-bottom: 2.87rem;
 }
 
 .yoi-ord {
-    font-family: Garamond, serif;
+    font-family: "garamond-premier-pro", "eb-garamond", serif;
     font-weight: normal;
     font-size: 1rem;
 }
@@ -116,6 +124,10 @@ body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol,
     text-decoration: underline #007bbb 2px;
 }
 
+body.page-yoishigure .trans > blockquote {
+    border-left-color: #007bbb;
+}
+
 body.page-yoishigure .yoi-float-nav a:not(.icon) { --link-hover-accent: #007bbb; }
 
 /* Sort controls (main page + float-nav heading) */
@@ -167,14 +179,10 @@ body.page-yoishigure .yoi-float-nav a:not(.icon) { --link-hover-accent: #007bbb;
 }
 
 #yoi-sort-bar [data-sort]:hover,
-.yoi-float-nav [data-nav-sort]:hover {
+.yoi-float-nav [data-nav-sort]:hover,
+html.darkmode .yoi-float-nav [data-nav-sort]:hover {
     background-position: 0 100%;
     color: #E9E6E2;
-}
-
-#yoi-sort-bar [data-sort]:focus:not(:focus-visible),
-.yoi-float-nav [data-nav-sort]:focus:not(:focus-visible) {
-    color: #007bbb;
 }
 
 #yoi-sort-bar [data-sort]:focus-visible,
@@ -189,8 +197,7 @@ body.page-yoishigure .yoi-float-nav a:not(.icon) { --link-hover-accent: #007bbb;
     text-decoration: underline #007bbb 2px;
 }
 
-html.darkmode .yoi-float-nav [data-nav-sort],
-html.darkmode .yoi-float-nav [data-nav-sort]:focus:not(:focus-visible) {
+html.darkmode .yoi-float-nav [data-nav-sort] {
     color: color-mix(in srgb, #007bbb 80%, transparent);
 }
 

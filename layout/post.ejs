@@ -3,6 +3,7 @@
 <h2 class="mt-3"><%- page.title %></h2>
 
 <%- partial('partial/tategaki_content', { content: page.content, useTategaki: useTategaki }) %>
+<%- (typeof render_post_series === 'function') ? render_post_series(page) : '' %>
 
 <p class="post-meta"><%- list_tags(page.tags, {class: 'classtest', show_count: false, style: false}) %> — <%- full_date(page.date, 'll') %></p>
 <%- partial('partial/giscus') %>

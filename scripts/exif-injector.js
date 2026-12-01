@@ -80,29 +80,98 @@ function isFullWidthFlex(divAttrs) {
   return /\bdisplay:\s*flex\b/.test(style) && /\bwidth:\s*100vw\b/.test(style);
 }
 
+// One EXIF panel for two photos shown side by side (below 1060px the per-photo
+// labels can't open as full-width panels from inside a half-width column or
+// from among floated gallery photos). kind: 'pair' | 'gallery'.
+function buildDuo(left, right, kind) {
+  if (!left && !right) return '';
+  return `<div class="exif-duo exif-duo--${kind}">` +
+    (left ? `<small class="exif-duo__l">${left}</small>` : '') +
+    (right ? `<small class="exif-duo__r">${right}</small>` : '') +
+    '</div>';
+}
+
 function processPairs(html, exifMap) {
   return html.replace(PAIR_RE, (match, rowAttrs, items) => {
     if (!isFullWidthFlex(rowAttrs)) return match;
     const parts = [...items.matchAll(PAIR_ITEM_RE)];
-    let labelled = 0;
+    const exifBySide = { left: null, right: null };
     const out = parts.map(([item, divAttrs, img, imgAttrs], i) => {
       const side = i === 0 ? 'left' : i === parts.length - 1 ? 'right' : null;
       const exif = side && exifFor(imgAttrs, exifMap);
       if (!exif) return item;
-      labelled++;
+      exifBySide[side] = exif;
       return `<div${divAttrs}>${img}<small class="exif exif-pair-${side}">${exif}</small></div>`;
     });
-    if (labelled === 0) return match;
+    if (!exifBySide.left && !exifBySide.right) return match;
     const attrs = /\bclass="/.test(rowAttrs)
       ? rowAttrs.replace(/\bclass="/, 'class="exif-pair ')
       : `${rowAttrs.trimEnd()} class="exif-pair"`;
-    return `<div${attrs}>${out.join('')}</div>`;
+    return `<div${attrs}>${out.join('')}</div>${buildDuo(exifBySide.left, exifBySide.right, 'pair')}`;
   });
+}
+
+// Runs of consecutive _gallery paragraphs (only whitespace between them) float
+// their photos side by side two at a time, whether a pair shares one <p> or
+// spans two. For each such pair with any EXIF: mark its paragraphs
+// exif-duo-src (CSS drops the float gap under them) and put one gallery duo
+// after the paragraph holding the pair's last photo. Reads EXIF from the
+// labels the paragraph pass already placed after each photo.
+const PARA_RE = /<p\b([^>]*)>([\s\S]*?)<\/p>/g;
+const PHOTO_RE = /<img((?:\s+[\w-]+(?:="[^"]*")?)*)\s*\/?>(?:\s*<\/a>)?(?:<small class="exif [^"]*">([\s\S]*?)<\/small>)?/g;
+
+function processGalleryRuns(html) {
+  const paras = [...html.matchAll(PARA_RE)];
+  const isGallery = m => /\balt="[^"]*\b_gallery\b/.test(m[2]);
+  const marked = new Set();
+  const duoAfter = new Map();
+
+  for (let i = 0; i < paras.length; i++) {
+    if (!isGallery(paras[i])) continue;
+    let j = i + 1;
+    while (j < paras.length && isGallery(paras[j]) &&
+      html.slice(paras[j - 1].index + paras[j - 1][0].length, paras[j].index).trim() === '') j++;
+
+    const photos = [];
+    for (let k = i; k < j; k++) {
+      for (const [, imgAttrs, exif] of paras[k][2].matchAll(PHOTO_RE)) {
+        const side = getExifClass(getAttr(imgAttrs, 'alt')) === 'exif-gallery-left' ? 'left' : 'right';
+        photos.push({ para: k, side, exif: exif || null });
+      }
+    }
+
+    for (let p = 0; p < photos.length; p += 2) {
+      const pair = photos.slice(p, p + 2);
+      if (!pair.some(ph => ph.exif)) continue;
+      let left = null, right = null;
+      if (pair.length === 2 && pair[0].side === pair[1].side) {
+        [left, right] = [pair[0].exif, pair[1].exif];   // same flag: DOM order
+      } else {
+        for (const ph of pair) { if (ph.side === 'left') left = ph.exif; else right = ph.exif; }
+      }
+      pair.forEach(ph => marked.add(ph.para));
+      duoAfter.set(pair[pair.length - 1].para, buildDuo(left, right, 'gallery'));
+    }
+    i = j - 1;
+  }
+
+  if (marked.size === 0) return html;
+  let out = '', cursor = 0;
+  paras.forEach((m, k) => {
+    if (!marked.has(k) && !duoAfter.has(k)) return;
+    const [whole, pAttrs, content] = m;
+    const attrs = /\bclass="/.test(pAttrs)
+      ? pAttrs.replace(/\bclass="/, 'class="exif-duo-src ')
+      : `${pAttrs.trimEnd()} class="exif-duo-src"`;
+    out += html.slice(cursor, m.index) + `<p${attrs}>${content}</p>` + (duoAfter.get(k) || '');
+    cursor = m.index + whole.length;
+  });
+  return out + html.slice(cursor);
 }
 
 function processHtml(html, exifMap) {
   html = processPairs(html, exifMap);
-  return html.replace(/<p([^>]*)>([\s\S]*?)<\/p>/g, (match, pAttrs, content) => {
+  return processGalleryRuns(html.replace(/<p([^>]*)>([\s\S]*?)<\/p>/g, (match, pAttrs, content) => {
     if (!content.includes('<img')) return match;
     if (!isImageOnlyParagraph(content)) return match;
 
@@ -111,24 +180,26 @@ function processHtml(html, exifMap) {
     const hasMm   = /\balt="[^"]*\b_mm\b/.test(content);
     const hasMt   = /\balt="[^"]*\b_mt\b/.test(content);
     const hasXpan = /\balt="[^"]*\b_xpan\b/.test(content);
-    const smalls = [];
+    let labelled = 0;
 
-    // Use a regex that handles attribute values containing '>' (e.g. data-exif="...<br>...")
-    const imgRegex = /<img((?:\s+[\w-]+(?:="[^"]*")?)*)\s*\/?>/g;
-    content.replace(imgRegex, (imgMatch, imgAttrs) => {
+    // Each label goes right after its own photo (after the </a> when the photo
+    // is a link), so below 1060px it can open as a panel directly under it.
+    // The regex handles attribute values containing '>' (e.g. data-exif="...<br>...").
+    const imgRegex = /(<img((?:\s+[\w-]+(?:="[^"]*")?)*)\s*\/?>)(\s*<\/a>)?/g;
+    const withLabels = content.replace(imgRegex, (imgMatch, imgTag, imgAttrs, closeLink = '') => {
       const exifHTML = exifFor(imgAttrs, exifMap);
-      if (exifHTML) {
-        const cls = getExifClass(getAttr(imgAttrs, 'alt'));
-        smalls.push(`<small class="exif ${cls}">${exifHTML}</small>`);
-      }
+      if (!exifHTML) return imgMatch;
+      labelled++;
+      const cls = getExifClass(getAttr(imgAttrs, 'alt'));
+      return `${imgTag}${closeLink}<small class="exif ${cls}">${exifHTML}</small>`;
     });
 
     // Skip paragraphs with no EXIF and no layout markers.
-    if (smalls.length === 0 && !hasMm && !hasMt && !hasXpan) return match;
+    if (labelled === 0 && !hasMm && !hasMt && !hasXpan) return match;
 
     // Add exif-para class to non-gallery paragraphs for position:relative
     let newPAttrs = pAttrs;
-    if (smalls.length > 0 && !isGallery) {
+    if (labelled > 0 && !isGallery) {
       if (/\bclass="/.test(newPAttrs)) {
         newPAttrs = newPAttrs.replace(/\bclass="/, 'class="exif-para ');
       } else {
@@ -143,12 +214,12 @@ function processHtml(html, exifMap) {
     if (hasXpan) newPAttrs = (newPAttrs + ' data-xpan').trimStart();
 
     // Strip markers from alt text (accessibility + clean HTML output).
-    const cleanedContent = content
+    const cleanedContent = withLabels
       .replace(/(\balt="[^"]*?)\s*\b_mm\b\s*/g, '$1')
       .replace(/(\balt="[^"]*?)\s*\b_mt\b\s*/g, '$1')
       .replace(/(\balt="[^"]*?)\s*\b_xpan\b\s*/g, '$1');
-    return `<p${newPAttrs ? ' ' + newPAttrs.trim() : ''}>${cleanedContent}${smalls.join('')}</p>`;
-  });
+    return `<p${newPAttrs ? ' ' + newPAttrs.trim() : ''}>${cleanedContent}</p>`;
+  }));
 }
 
 module.exports = {
@@ -159,6 +230,8 @@ module.exports = {
   getExifClass,
   processHtml,
   processPairs,
+  buildDuo,
+  processGalleryRuns,
   isImageOnlyParagraph,
   getAttr,
 };

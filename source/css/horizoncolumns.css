@@ -5,7 +5,7 @@
 
 .hcol-group {
   display: block;
-  margin-bottom: 1.5rem;
+  margin-bottom: 2.4rem; /* same stacked spacing as .archive-year-group */
 }
 
 .hcol-label {
@@ -56,7 +56,8 @@
     /* Full-bleed */
     width: 100vw;
     margin-left: calc(50% - 50vw);
-    padding-left: max(32px, calc(50vw - 412px));
+    /* Hang the column label in the left margin; see .archive-scroll */
+    padding-left: max(32px, calc(50vw - 352px - 2.33em - 1.87rem));
     padding-right: 32px;
     box-sizing: border-box;
     mask-image: linear-gradient(
@@ -128,6 +129,10 @@
     max-width: 95vw;
     max-height: 90vh;
     width: auto;
+  }
+
+  .hcol-scroll--wide .hcol-body img[style*="--img-w"]:not(.icon) {
+    width: min(calc(var(--img-w) * 1px), 95vw, calc(90vh * var(--img-w) / var(--img-h)));
   }
 
   /* Reset the gallery-paragraph full-bleed positioning inside wide columns */

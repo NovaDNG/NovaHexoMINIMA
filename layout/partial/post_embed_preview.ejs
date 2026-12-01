@@ -234,7 +234,7 @@ ${cssLinks}
             title: title
           };
         });
-      prefetchCache.set(pathname, promise);
+      prefetchCache.set(cacheKey, promise);
       return promise;
     }
 

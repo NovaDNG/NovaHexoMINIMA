@@ -1,0 +1,61 @@
+<script>
+  // Below 1060px the EXIF hover label has no room beside the photo, so CSS
+  // turns it into a collapsed panel under the photo (custom.css, EXIF
+  // LABELS). Tapping a photo with EXIF opens its panel; side-by-side photos
+  // share one .exif-duo panel. CSS decides per width which panel is shown;
+  // this script opens whichever one is. Like the <details> panels: one open
+  // at a time, and any other tap closes it. Photos that are links keep
+  // their link and never open a panel.
+  (function () {
+    var mq = window.matchMedia('(max-width: 1059px)');
+
+    function shown(el) {
+      return el && getComputedStyle(el).display !== 'none';
+    }
+
+    function panelFor(img) {
+      if (img.closest('a')) return null;
+      var candidates = [];
+      var next = img.nextElementSibling;
+      if (next && next.classList.contains('exif')) candidates.push(next);
+      var row = img.closest('.exif-pair');
+      if (row && row.nextElementSibling && row.nextElementSibling.classList.contains('exif-duo')) {
+        candidates.push(row.nextElementSibling);
+      }
+      var para = img.closest('p.exif-duo-src');
+      if (para) {
+        var el = para.nextElementSibling;
+        while (el && el.matches('p.exif-duo-src')) el = el.nextElementSibling;
+        if (el && el.classList.contains('exif-duo')) candidates.push(el);
+      }
+      for (var i = 0; i < candidates.length; i++) {
+        if (shown(candidates[i])) return candidates[i];
+      }
+      return null;
+    }
+
+    function closeAll(except) {
+      document.querySelectorAll('.exif.is-open, .exif-duo.is-open').forEach(function (panel) {
+        if (panel !== except) panel.classList.remove('is-open');
+      });
+    }
+
+    document.addEventListener('click', function (event) {
+      if (!mq.matches) return;
+      var target = event.target;
+      if (!target || !target.closest) return;
+      if (target.closest('.yoi-float-nav, #pheader, .mode')) return;
+
+      var img = target.closest('.trans img');
+      var panel = img && panelFor(img);
+      if (panel) {
+        closeAll(panel);
+        panel.classList.toggle('is-open');
+        return;
+      }
+      closeAll(null);
+    });
+
+    mq.addEventListener('change', function () { closeAll(null); });
+  })();
+</script>

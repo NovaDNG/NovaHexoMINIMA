@@ -133,7 +133,16 @@
 
   <%- partial('partial/theme_init') %>
 
-  <% if (page.yoishigure_index || page.tategaki) { %>
+  <%
+    var isTategakiPage = page.tategaki === true || page.tategaki === 'true';
+    var isYoishigureIndex = Boolean(page.yoishigure_index);
+    var isYoishigureLyric = !isYoishigureIndex && isTategakiPage &&
+      /^Works\/Yoishigure\//i.test(String(page.source || '').replace(/\\/g, '/'));
+    var useYoishigureTheme = page.yoishigure_theme === true || page.yoishigure_theme === 'true';
+    var isYoishigureSub = !isYoishigureIndex && (isYoishigureLyric || useYoishigureTheme);
+    var hasYoishigureStyles = isYoishigureIndex || isYoishigureSub;
+  %>
+  <% if (isYoishigureIndex || isYoishigureLyric) { %>
   <style id="critical-yoi-float-nav">
     @keyframes yoiFadeOnly {
       from { opacity: 0; }
@@ -195,7 +204,7 @@
   <noscript><link rel="stylesheet" href="<%- url_for('css/prism-dark.css') %>"></noscript>
   <link rel="stylesheet" href="<%- url_for('css/prism-line-numbers.css') %>" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="<%- url_for('css/prism-line-numbers.css') %>"></noscript>
-  <% if (page.yoishigure_index || page.tategaki) { %>
+  <% if (hasYoishigureStyles) { %>
   <%- css('css/yoishigure.css') %>
   <% } %>
   <% if (page.layout === 'horizoncolumns') { %>
@@ -216,7 +225,7 @@
 
 </head>
 
-<body<% if (page.yoishigure_index) { %> class="page-yoishigure"<% } else if (page.tategaki) { %> class="page-yoishigure page-yoishigure-sub"<% } %>>
+<body<% if (isYoishigureIndex) { %> class="page-yoishigure"<% } else if (isYoishigureSub) { %> class="page-yoishigure page-yoishigure-sub"<% } %>>
   <%
     var isPageOrPost = page.layout === 'post' || page.layout === 'page' || page.layout === 'horizoncolumns';
     var hasPageBreadcrumb = false;
@@ -249,7 +258,7 @@
     </div>
 
   </div>
-  <% if (page.yoishigure_index || page.tategaki) { %>
+  <% if (hasYoishigureStyles) { %>
   <%- partial('partial/yoishigure_embed_preview') %>
   <% } %>
   
@@ -284,7 +293,8 @@
       }
 
       function findInsertionPoint(root) {
-        var anchor = root.querySelector('.post-meta') ||
+        var anchor = root.querySelector('.post-series-rule') ||
+                     root.querySelector('.post-meta') ||
                      root.querySelector('.depth-breadcrumb') ||
                      root.querySelector('#giscus') ||
                      root.querySelector('.site-footer');
@@ -405,6 +415,9 @@
       });
     })();
   </script>
+  <% if (page.content && page.content.indexOf('class="exif') !== -1) { %>
+  <%- partial('partial/exif_panel_script') %>
+  <% } %>
 
   <script>
     // Reposition .exif-right labels to sit 0.75em from the image's actual right
@@ -472,6 +485,114 @@
         document.addEventListener('DOMContentLoaded', sweep);
       } else {
         sweep();
+      }
+    })();
+  </script>
+
+  <script>
+    // Keep initial URL #hash navigation pinned to its target while external
+    // images (e.g. Flickr), async web fonts (Typekit), and the .trans entry
+    // animation finish settling. Exits immediately when there is no hash, and
+    // cancels on the first user scroll/pointer/key interaction.
+    (function () {
+      if (!location.hash || location.hash.length < 2) return;
+      var rawId = location.hash.slice(1).split(':~:')[0];
+      if (!rawId) return;
+
+      var cancelled = false;
+      var rafId = 0;
+      var settleTimer = 0;
+      var hardTimer = 0;
+      var ro = null;
+      var target = null;
+      var trans = null;
+      var USER_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+
+      function onImgLoad(e) {
+        if (e.target && e.target.tagName === 'IMG') scheduleAlign();
+      }
+
+      function cancel() {
+        if (cancelled) return;
+        cancelled = true;
+        if (rafId) cancelAnimationFrame(rafId);
+        if (settleTimer) clearTimeout(settleTimer);
+        if (hardTimer) clearTimeout(hardTimer);
+        if (ro) ro.disconnect();
+        document.removeEventListener('load', onImgLoad, true);
+        window.removeEventListener('load', onWindowLoad);
+        if (trans) trans.removeEventListener('animationend', scheduleAlign);
+        USER_EVENTS.forEach(function (ev) {
+          window.removeEventListener(ev, cancel, true);
+        });
+      }
+
+      function align() {
+        rafId = 0;
+        if (cancelled || !target) return;
+        var tategakiScroll = target.closest && target.closest('.js-tategaki-scroll');
+        var isDesktopTategaki = tategakiScroll && !window.matchMedia('(max-width: 900px)').matches;
+        var anchorEl = isDesktopTategaki ? tategakiScroll : target;
+        var marginTop = isDesktopTategaki ? 24 : (parseFloat(getComputedStyle(target).scrollMarginTop) || 0);
+        var desiredY = Math.max(0, Math.round(window.scrollY + anchorEl.getBoundingClientRect().top - marginTop));
+        if (Math.abs(window.scrollY - desiredY) <= 1) return;
+        var docEl = document.documentElement;
+        var prevBehavior = docEl.style.scrollBehavior;
+        docEl.style.scrollBehavior = 'auto';
+        window.scrollTo(0, desiredY);
+        docEl.style.scrollBehavior = prevBehavior;
+      }
+
+      function scheduleAlign() {
+        if (cancelled || rafId) return;
+        rafId = requestAnimationFrame(align);
+      }
+
+      function onWindowLoad() {
+        scheduleAlign();
+        if (settleTimer) clearTimeout(settleTimer);
+        settleTimer = setTimeout(cancel, 1500);
+      }
+
+      function init() {
+        var decodedId = rawId;
+        try { decodedId = decodeURIComponent(rawId); } catch (e) {}
+        target = document.getElementById(decodedId) || document.getElementById(rawId);
+        if (!target) return;
+
+        var det = target.closest && target.closest('details');
+        while (det) {
+          det.open = true;
+          det = det.parentElement && det.parentElement.closest ? det.parentElement.closest('details') : null;
+        }
+
+        USER_EVENTS.forEach(function (ev) {
+          window.addEventListener(ev, cancel, { capture: true, passive: true });
+        });
+
+        trans = document.querySelector('.trans') || document.body;
+        if (typeof ResizeObserver !== 'undefined' && trans) {
+          ro = new ResizeObserver(scheduleAlign);
+          ro.observe(trans);
+        }
+        if (trans) trans.addEventListener('animationend', scheduleAlign);
+        document.addEventListener('load', onImgLoad, true);
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(scheduleAlign).catch(function () {});
+        }
+        if (document.readyState === 'complete') {
+          onWindowLoad();
+        } else {
+          window.addEventListener('load', onWindowLoad, { once: true });
+        }
+        hardTimer = setTimeout(cancel, 6000);
+        align();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init, { once: true });
+      } else {
+        init();
       }
     })();
   </script>
