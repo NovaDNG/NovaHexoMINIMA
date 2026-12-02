@@ -437,8 +437,9 @@
       }
 
       function init() {
-        // Skip xpan paragraphs — their EXIF position is set separately by CSS.
-        var paras = document.querySelectorAll('.exif-para:not([data-xpan])');
+        // Skip xpan and tategaki paragraphs — CSS places their EXIF inside the
+        // photo's corner (custom.css, cut-corner reveal).
+        var paras = document.querySelectorAll('.exif-para:not([data-xpan]):not(.tategaki-content .exif-para)');
         if (!paras.length) return;
 
         if (typeof ResizeObserver !== 'undefined') {

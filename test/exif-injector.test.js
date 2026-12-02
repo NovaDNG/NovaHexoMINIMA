@@ -4,6 +4,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 const {
+  isAutoXpanDims,
   formatAperture,
   formatShutterSpeed,
   formatFocalLength,
@@ -289,4 +290,57 @@ test('processHtml: runs the pair pass alongside paragraphs', () => {
   const result = processHtml(pairHtml() + '<p><img src="c.avif" alt="C"></p>', { ...PAIR_EXIF, 'c.avif': 'f/8' });
   assert.ok(result.includes('exif-pair-left'));
   assert.ok(result.includes('<small class="exif exif-right">f/8</small>'));
+});
+
+// ── auto-xpan & _noxpan ──────────────────────────────────
+test('isAutoXpanDims: accepts >= 2.38:1 with width >= 2000, rejects narrow or small', () => {
+  assert.equal(isAutoXpanDims({ width: 4372, height: 1829 }), true);  // 2.39:1
+  assert.equal(isAutoXpanDims({ width: 6196, height: 2582 }), true);  // 2.40:1
+  assert.equal(isAutoXpanDims({ width: 6048, height: 2233 }), true);  // 65:24 XPan
+  assert.equal(isAutoXpanDims({ width: 11693, height: 2744 }), true); // stitched pano
+  assert.equal(isAutoXpanDims({ width: 4898, height: 3265 }), false); // 3:2
+  assert.equal(isAutoXpanDims({ width: 694, height: 230 }), false);   // small UI screenshot (3.02:1)
+  assert.equal(isAutoXpanDims(null), false);
+});
+
+test('processHtml: auto-promotes wide photo to data-xpan even without alt or EXIF', () => {
+  const input = '<p><img src="pano.avif"></p>';
+  const result = processHtml(input, {}, { 'pano.avif': { width: 6048, height: 2233 } });
+  assert.equal(result, '<p data-xpan><img src="pano.avif"></p>');
+});
+
+test('processHtml: auto-promotes linked wide photo and injects EXIF', () => {
+  const input = '<p><a href="/Frames/Birds"><img src="/Frames/Birds/milvus.avif" alt="Birds!"></a></p>';
+  const result = processHtml(
+    input,
+    { '/Frames/Birds/milvus.avif': 'f/4' },
+    { '/Frames/Birds/milvus.avif': { width: 5700, height: 2105 } }
+  );
+  assert.equal(
+    result,
+    '<p class="exif-para" data-xpan><a href="/Frames/Birds"><img src="/Frames/Birds/milvus.avif" alt="Birds!"></a><small class="exif exif-right">f/4</small></p>'
+  );
+});
+
+test('processHtml: _noxpan suppresses auto-xpan and strips _noxpan (with and without EXIF)', () => {
+  const dims = { 'OMF1.avif': { width: 5700, height: 2105 } };
+  const withExif = processHtml('<p><img src="OMF1.avif" alt="_noxpan"></p>', { 'OMF1.avif': 'f/2.8' }, dims);
+  assert.equal(withExif, '<p class="exif-para"><img src="OMF1.avif" alt=""><small class="exif exif-right">f/2.8</small></p>');
+
+  const noExif = processHtml('<p><img src="OMF1.avif" alt="OM-2n _noxpan"></p>', {}, dims);
+  assert.equal(noExif, '<p><img src="OMF1.avif" alt="OM-2n"></p>');
+});
+
+test('processHtml: manual _xpan still promotes 3:2 photo', () => {
+  const input = '<p><img src="3x2.avif" alt="Scene _xpan"></p>';
+  const result = processHtml(input, {}, { '3x2.avif': { width: 4242, height: 2828 } });
+  assert.equal(result, '<p data-xpan><img src="3x2.avif" alt="Scene"></p>');
+});
+
+test('processHtml: float-aligned or gallery wide images do not auto-xpan', () => {
+  const dims = { 'w.avif': { width: 5700, height: 2105 } };
+  assert.equal(processHtml('<p><img src="w.avif" alt="centred &gt;&lt;"></p>', {}, dims),
+    '<p><img src="w.avif" alt="centred &gt;&lt;"></p>');
+  assert.equal(processHtml('<p><img src="w.avif" alt="_gallery &lt;"></p>', {}, dims),
+    '<p><img src="w.avif" alt="_gallery &lt;"></p>');
 });

@@ -169,7 +169,19 @@ function processGalleryRuns(html) {
   return out + html.slice(cursor);
 }
 
-function processHtml(html, exifMap) {
+const AUTO_XPAN_MIN_RATIO = 2.38;
+const AUTO_XPAN_MIN_WIDTH = 2000;
+
+function isAutoXpanDims(d) {
+  return Boolean(
+    d &&
+    d.width >= AUTO_XPAN_MIN_WIDTH &&
+    d.height > 0 &&
+    d.width / d.height >= AUTO_XPAN_MIN_RATIO
+  );
+}
+
+function processHtml(html, exifMap, dimsMap = {}) {
   html = processPairs(html, exifMap);
   return processGalleryRuns(html.replace(/<p([^>]*)>([\s\S]*?)<\/p>/g, (match, pAttrs, content) => {
     if (!content.includes('<img')) return match;
@@ -177,25 +189,41 @@ function processHtml(html, exifMap) {
 
     const isGallery = content.includes('_gallery');
     // Detect layout markers in any alt attribute before stripping them.
-    const hasMm   = /\balt="[^"]*\b_mm\b/.test(content);
-    const hasMt   = /\balt="[^"]*\b_mt\b/.test(content);
-    const hasXpan = /\balt="[^"]*\b_xpan\b/.test(content);
+    const hasMm         = /\balt="[^"]*\b_mm\b/.test(content);
+    const hasMt         = /\balt="[^"]*\b_mt\b/.test(content);
+    const hasManualXpan = /\balt="[^"]*\b_xpan\b/.test(content);
+    const hasNoXpan     = /\balt="[^"]*\b_noxpan\b/.test(content);
     let labelled = 0;
+    let contentImgCount = 0;
+    let allAutoXpan = true;
 
     // Each label goes right after its own photo (after the </a> when the photo
     // is a link), so below 1060px it can open as a panel directly under it.
     // The regex handles attribute values containing '>' (e.g. data-exif="...<br>...").
     const imgRegex = /(<img((?:\s+[\w-]+(?:="[^"]*")?)*)\s*\/?>)(\s*<\/a>)?/g;
     const withLabels = content.replace(imgRegex, (imgMatch, imgTag, imgAttrs, closeLink = '') => {
+      const alt = getAttr(imgAttrs, 'alt');
+      const clsAttr = getAttr(imgAttrs, 'class');
+      const isIcon = alt.includes('icon') || /\bicon\b/.test(clsAttr);
+      if (!isIcon) {
+        contentImgCount++;
+        const isFloatAligned = /(?:<|>|&lt;|&gt;)\s*$/.test(alt);
+        if (isFloatAligned || !isAutoXpanDims(dimsMap[getAttr(imgAttrs, 'src')])) {
+          allAutoXpan = false;
+        }
+      }
       const exifHTML = exifFor(imgAttrs, exifMap);
       if (!exifHTML) return imgMatch;
       labelled++;
-      const cls = getExifClass(getAttr(imgAttrs, 'alt'));
+      const cls = getExifClass(alt);
       return `${imgTag}${closeLink}<small class="exif ${cls}">${exifHTML}</small>`;
     });
 
+    const hasAutoXpan = contentImgCount > 0 && allAutoXpan;
+    const hasXpan = !isGallery && !hasNoXpan && (hasManualXpan || hasAutoXpan);
+
     // Skip paragraphs with no EXIF and no layout markers.
-    if (labelled === 0 && !hasMm && !hasMt && !hasXpan) return match;
+    if (labelled === 0 && !hasMm && !hasMt && !hasXpan && !hasManualXpan && !hasNoXpan) return match;
 
     // Add exif-para class to non-gallery paragraphs for position:relative
     let newPAttrs = pAttrs;
@@ -208,7 +236,7 @@ function processHtml(html, exifMap) {
     }
 
     // Convert layout markers to data attributes on <p> so CSS can target
-    // p[data-mm] / p[data-mt] after the alt text has been cleaned.
+    // p[data-mm] / p[data-mt] / p[data-xpan] after the alt text has been cleaned.
     if (hasMm)   newPAttrs = (newPAttrs + ' data-mm').trimStart();
     if (hasMt)   newPAttrs = (newPAttrs + ' data-mt').trimStart();
     if (hasXpan) newPAttrs = (newPAttrs + ' data-xpan').trimStart();
@@ -217,12 +245,16 @@ function processHtml(html, exifMap) {
     const cleanedContent = withLabels
       .replace(/(\balt="[^"]*?)\s*\b_mm\b\s*/g, '$1')
       .replace(/(\balt="[^"]*?)\s*\b_mt\b\s*/g, '$1')
-      .replace(/(\balt="[^"]*?)\s*\b_xpan\b\s*/g, '$1');
+      .replace(/(\balt="[^"]*?)\s*\b_xpan\b\s*/g, '$1')
+      .replace(/(\balt="[^"]*?)\s*\b_noxpan\b\s*/g, '$1');
     return `<p${newPAttrs ? ' ' + newPAttrs.trim() : ''}>${cleanedContent}</p>`;
   }));
 }
 
 module.exports = {
+  AUTO_XPAN_MIN_RATIO,
+  AUTO_XPAN_MIN_WIDTH,
+  isAutoXpanDims,
   formatAperture,
   formatShutterSpeed,
   formatFocalLength,
@@ -237,133 +269,181 @@ module.exports = {
 };
 
 // ── Hexo filter (only loaded when running inside Hexo) ────────────────────
-// Guard lets the file be required in tests without crashing on missing `hexo`
-if (typeof hexo !== 'undefined' && !process.argv.includes('server')) {
+// Guard lets the file be required in tests without crashing on missing `hexo`.
+// In `hexo server`, ExifTool is skipped for speed while fast header dimension
+// reads and layout markers (_mm, _mt, _xpan, _noxpan, auto-xpan) still run.
+if (typeof hexo !== 'undefined') {
   const path = require('path');
   const fs = require('fs');
-  const { ExifTool } = require('exiftool-vendored');
+  const { getImageDimensions } = require(path.join(__dirname, '../../../scripts/lazy-image-loading'));
+  const isServer = process.argv.includes('server');
 
-  const et = new ExifTool({ taskTimeoutMillis: 5000 });
+  const dimsCache = new Map();
 
-  // ── Persistent disk cache ─────────────────────────────────────────────────
-  // Keyed by absolute path; each entry stores mtime+size for invalidation and
-  // the pre-formatted EXIF HTML (or null when the file has no usable EXIF).
-  // Lives at .cache/exif-cache.json (already gitignored via .cache/).
-  const CACHE_FILE = path.join(hexo.base_dir, '.cache', 'exif-cache.json');
-
-  let diskCache = {};
-  try {
-    diskCache = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8'));
-  } catch {
-    // First run or file missing/corrupt — start fresh.
-  }
-
-  // In-memory map for the current build (avoids redundant stat calls when the
-  // same image appears in multiple posts during one hexo generate run).
-  const exifCache = new Map();
-
-  hexo.on('exit', () => {
-    et.end();
+  function safeDecode(raw) {
     try {
-      fs.mkdirSync(path.dirname(CACHE_FILE), { recursive: true });
-      fs.writeFileSync(CACHE_FILE, JSON.stringify(diskCache, null, 2));
+      return decodeURIComponent(raw);
     } catch {
-      // Non-fatal — worst case the next build re-reads everything.
+      return raw;
     }
-  });
+  }
 
   /**
    * Resolve an img src to an absolute filesystem path.
    * - Absolute src ('/Frames/…')  → hexo.source_dir + src (strip leading /)
-   * - Relative src ('photo.avif') → post asset dir (source/_posts/<slug>/)
+   * - Relative src ('photo.avif') → post asset dir (source/_posts/<slug>/) or page dir
    */
   function resolveSrc(src, data) {
-    if (src.startsWith('/')) {
-      const directPath = path.join(hexo.source_dir, src.slice(1));
+    const cleanSrc = safeDecode(String(src).split(/[?#]/)[0].trim());
+    const sourceRel = (data && data.source) ? data.source : '';
+    const slug = path.basename(sourceRel, path.extname(sourceRel));
+
+    if (cleanSrc.startsWith('/')) {
+      const directPath = path.join(hexo.source_dir, cleanSrc.slice(1));
       if (fs.existsSync(directPath)) return directPath;
       // Post-asset permalink: Hexo rewrites post-folder images to '/YYYY-MM/PostSlug/file'.
       // Extract the slug from the URL itself — works when a PAGE references images that
       // live in a different post's asset folder (cross-page references like Frames pages).
-      const m = src.match(/^\/\d{4}-\d{2}\/(.+)/);
+      const m = cleanSrc.match(/^\/\d{4}-\d{2}\/(.+)/);
       if (m) {
         const candidate = path.join(hexo.source_dir, '_posts', m[1]);
         if (fs.existsSync(candidate)) return candidate;
       }
       // Fallback: derive slug from this source file (for same-post relative assets).
-      const slug = path.basename(data.source, path.extname(data.source));
-      return path.join(hexo.source_dir, '_posts', slug, path.basename(src));
+      return path.join(hexo.source_dir, '_posts', slug, path.basename(cleanSrc));
     }
-    const slug = path.basename(data.source, path.extname(data.source));
-    return path.join(hexo.source_dir, '_posts', slug, src);
+
+    const postCandidate = path.join(hexo.source_dir, '_posts', slug, cleanSrc);
+    if (fs.existsSync(postCandidate)) return postCandidate;
+    if (sourceRel) {
+      const pageDirCandidate = path.join(hexo.source_dir, path.dirname(sourceRel), cleanSrc);
+      if (fs.existsSync(pageDirCandidate)) return pageDirCandidate;
+    }
+    const rootCandidate = path.join(hexo.source_dir, cleanSrc);
+    if (fs.existsSync(rootCandidate)) return rootCandidate;
+    return postCandidate;
   }
 
-  /**
-   * Read EXIF for one image file.
-   * Returns the cached innerHTML string when the file is unchanged (same mtime
-   * and size), otherwise calls ExifTool and updates the cache.
-   */
-  async function readExif(absPath) {
-    if (exifCache.has(absPath)) return exifCache.get(absPath);
+  function readDims(absPath) {
+    if (dimsCache.has(absPath)) return dimsCache.get(absPath);
+    const dims = getImageDimensions(absPath);
+    dimsCache.set(absPath, dims);
+    return dims;
+  }
 
-    // Stat the file first — if it doesn't exist, bail out early.
-    let stat;
+  let readExif = async () => null;
+
+  if (!isServer) {
+    const { ExifTool } = require('exiftool-vendored');
+    const et = new ExifTool({ taskTimeoutMillis: 5000 });
+
+    // ── Persistent disk cache ───────────────────────────────────────────────
+    // Keyed by absolute path; each entry stores mtime+size for invalidation and
+    // the pre-formatted EXIF HTML (or null when the file has no usable EXIF).
+    // Lives at .cache/exif-cache.json (already gitignored via .cache/).
+    const CACHE_FILE = path.join(hexo.base_dir, '.cache', 'exif-cache.json');
+
+    let diskCache = {};
     try {
-      stat = fs.statSync(absPath);
+      diskCache = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8'));
     } catch {
-      exifCache.set(absPath, null);
-      return null;
+      // First run or file missing/corrupt — start fresh.
     }
 
-    const cached = diskCache[absPath];
-    if (cached && cached.mtime === stat.mtimeMs && cached.size === stat.size) {
-      // File unchanged — reuse stored value without invoking ExifTool.
-      exifCache.set(absPath, cached.exifHTML);
-      return cached.exifHTML;
-    }
+    // In-memory map for the current build (avoids redundant stat calls when the
+    // same image appears in multiple posts during one hexo generate run).
+    const exifCache = new Map();
 
-    // File is new or modified — read EXIF from disk.
-    let result = null;
-    try {
-      const tags = await et.read(absPath);
-      result = buildExifHTML({
-        aperture: formatAperture(tags.FNumber),
-        shutter:  formatShutterSpeed(tags.ExposureTime),
-        iso:      tags.ISO ?? null,
-        focal:    formatFocalLength(tags.FocalLength ?? null),
-      });
-    } catch {
-      // File unreadable or no EXIF — leave as null.
-    }
+    hexo.on('exit', () => {
+      et.end();
+      try {
+        fs.mkdirSync(path.dirname(CACHE_FILE), { recursive: true });
+        fs.writeFileSync(CACHE_FILE, JSON.stringify(diskCache, null, 2));
+      } catch {
+        // Non-fatal — worst case the next build re-reads everything.
+      }
+    });
 
-    diskCache[absPath] = { mtime: stat.mtimeMs, size: stat.size, exifHTML: result };
-    exifCache.set(absPath, result);
-    return result;
+    /**
+     * Read EXIF for one image file.
+     * Returns the cached innerHTML string when the file is unchanged (same mtime
+     * and size), otherwise calls ExifTool and updates the cache.
+     */
+    readExif = async function (absPath) {
+      if (exifCache.has(absPath)) return exifCache.get(absPath);
+
+      // Stat the file first — if it doesn't exist, bail out early.
+      let stat;
+      try {
+        stat = fs.statSync(absPath);
+      } catch {
+        exifCache.set(absPath, null);
+        return null;
+      }
+
+      const cached = diskCache[absPath];
+      if (cached && cached.mtime === stat.mtimeMs && cached.size === stat.size) {
+        // File unchanged — reuse stored value without invoking ExifTool.
+        exifCache.set(absPath, cached.exifHTML);
+        return cached.exifHTML;
+      }
+
+      // File is new or modified — read EXIF from disk.
+      let result = null;
+      try {
+        const tags = await et.read(absPath);
+        result = buildExifHTML({
+          aperture: formatAperture(tags.FNumber),
+          shutter:  formatShutterSpeed(tags.ExposureTime),
+          iso:      tags.ISO ?? null,
+          focal:    formatFocalLength(tags.FocalLength ?? null),
+        });
+      } catch {
+        // File unreadable or no EXIF — leave as null.
+      }
+
+      diskCache[absPath] = { mtime: stat.mtimeMs, size: stat.size, exifHTML: result };
+      exifCache.set(absPath, result);
+      return result;
+    };
   }
 
   hexo.extend.filter.register('after_post_render', async function (data) {
-    // Collect unique img srcs needing file reads (skip manual overrides and icons)
-    const srcSet = new Set();
+    const dimsSrcSet = new Set();
+    const exifSrcSet = new Set();
+    const allowAutoXpan = data.layout !== 'horizoncolumns';
     const imgRegex = /<img((?:\s+[\w-]+(?:="[^"]*")?)*)\s*\/?>/g;
     let m;
     while ((m = imgRegex.exec(data.content)) !== null) {
       const attrs = m[1];
-      const dataExif = getAttr(attrs, 'data-exif');
-      if (dataExif === 'none' || dataExif) continue;  // manual override — no file read needed
       const src = getAttr(attrs, 'src');
       const alt = getAttr(attrs, 'alt');
-      if (!src || alt.includes('icon')) continue;
-      srcSet.add(src);
+      if (!src || alt.includes('icon') || /^(https?:\/\/|data:|\/\/)/i.test(src)) continue;
+      if (allowAutoXpan) dimsSrcSet.add(src);
+      const dataExif = getAttr(attrs, 'data-exif');
+      if (!isServer && dataExif !== 'none' && !dataExif) {
+        exifSrcSet.add(src);
+      }
     }
 
-    // Read EXIF for all srcs in parallel
-    const exifMap = {};
-    await Promise.all([...srcSet].map(async (src) => {
+    const dimsMap = {};
+    for (const src of dimsSrcSet) {
       const absPath = resolveSrc(src, data);
-      const html = await readExif(absPath);
-      if (html) exifMap[src] = html;
-    }));
+      const d = readDims(absPath);
+      if (d) dimsMap[src] = d;
+    }
 
-    data.content = processHtml(data.content, exifMap);
+    // Read EXIF for all srcs in parallel (build only)
+    const exifMap = {};
+    if (exifSrcSet.size > 0) {
+      await Promise.all([...exifSrcSet].map(async (src) => {
+        const absPath = resolveSrc(src, data);
+        const html = await readExif(absPath);
+        if (html) exifMap[src] = html;
+      }));
+    }
+
+    data.content = processHtml(data.content, exifMap, dimsMap);
     return data;
   });
 }

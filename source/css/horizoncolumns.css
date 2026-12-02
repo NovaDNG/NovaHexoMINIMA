@@ -135,6 +135,20 @@
     width: min(calc(var(--img-w) * 1px), 95vw, calc(90vh * var(--img-w) / var(--img-h)));
   }
 
+  /* Keep xpan images constrained to their horizontal column in landscape */
+  .hcol-body p[data-xpan] img:not(.icon) {
+    width: auto !important;
+    max-width: 100% !important;
+  }
+
+  .hcol-scroll--wide .hcol-body p[data-xpan] img:not(.icon) {
+    max-width: 95vw !important;
+  }
+
+  .hcol-scroll--wide .hcol-body p[data-xpan] img[style*="--img-w"]:not(.icon) {
+    width: min(calc(var(--img-w) * 1px), 95vw, calc(90vh * var(--img-w) / var(--img-h))) !important;
+  }
+
   /* Reset the gallery-paragraph full-bleed positioning inside wide columns */
   .hcol-scroll--wide .hcol-body p:has(img[alt~="_gallery"]) {
     position: static;

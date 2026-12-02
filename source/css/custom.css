@@ -367,7 +367,7 @@ p[data-mm] {
     */
     img[alt~="_gallery"] {
         max-width: 49.25%;
-        margin-bottom: 2.5%;
+        margin-bottom: 1.33rem;
     }
 
     img[alt~="_gallery"][style*="--img-w"] {
@@ -573,9 +573,14 @@ p:hover > .exif { opacity: 1; }
 .exif-gallery-left  { right: calc(100% + 0.75em); text-align: right; }
 .exif-gallery-right { left:  calc(100% + 0.75em); }
 
-/* Full-width pair: raw-HTML flex row (width:100vw) of two photos, tagged
-   .exif-pair by exif-injector. Each photo's wrapper div anchors its label
-   in the photo's outer top corner, revealed per photo by the cut below. */
+/* Full-width / side-by-side pair: raw-HTML flex row of photos (tagged
+   .exif-pair by exif-injector when EXIF is present). Match <p>'s 2.5rem
+   bottom margin whether or not EXIF is present. Each photo's wrapper div
+   anchors its label in the photo's outer top corner, revealed by the cut. */
+.exif-pair,
+.container :where(div[style*="flex"]:has(> div > img)) {
+    margin-bottom: 1.33rem;
+}
 .exif-pair > div { position: relative; }
 .exif-pair-left  { right: calc(100% - 6.25em); text-align: right; }
 .exif-pair-right { left:  calc(100% - 6.25em); }
@@ -637,8 +642,11 @@ html.darkmode .exif-duo { color: rgba(200, 190, 185, 0.38); }
             inset 0 -2px 2px -1px var(--details-shadow-color);
     }
 
-    /* Pair rows show their EXIF in the shared duo */
+    /* Pair rows show their EXIF in the shared duo, which opens flush under
+       them and carries the 2.5rem bottom margin whether closed or open */
     .exif-pair .exif { display: none; }
+    .exif-pair:has(+ .exif-duo--pair) { margin-bottom: 0; }
+    .exif-duo--pair { margin-bottom: 1.67rem; }
 
     /* No gap between a photo and its panel. When more photos follow in the
        same paragraph, the panel takes over the photo's 1.33rem gap. */
@@ -683,10 +691,11 @@ html.darkmode .exif-duo { color: rgba(200, 190, 185, 0.38); }
     }
 }
 
-/* Cut-corner reveal for xpan and full-width pair photos: on hover the
-   image's outer top corner is cut away along a diagonal that runs down to
+/* Cut-corner reveal for xpan, full-width pair and tategaki photos: on hover
+   the image's outer top corner is cut away along a diagonal that runs down to
    the same side's bottom corner, and the EXIF label shows through the gap.
-   Only activates when EXIF is visible (same 1060px threshold as above).
+   Xpan/pair open it from 1060px (below that their EXIF is a tap panel);
+   tategaki photos from 901px, where the vertical layout starts.
    --exif-cut = width of the cut along the image's top edge.
 
    Drawn with mask, not clip-path: clip-path also removes the cut area from
@@ -709,10 +718,14 @@ html.darkmode .exif-duo { color: rgba(200, 190, 185, 0.38); }
     initial-value: 0px;
 }
 
-@media (min-width: 1060px) {
+/* The mask is inert while --exif-cut is 0 (full image + shadow margin), so it
+   can sit on every target from the lowest threshold; the hover rules below
+   decide where it opens. */
+@media (min-width: 901px) {
     p[data-xpan]:has(> .exif-right) img,
     .exif-pair > div:has(> .exif-pair-right) > img,
-    .exif-pair > div:has(> .exif-pair-left) > img {
+    .exif-pair > div:has(> .exif-pair-left) > img,
+    .tategaki-content .exif-para:has(> .exif-right) img {
         mask-image:
             linear-gradient(to top right, #000 calc(50% - 0.5px), transparent calc(50% + 0.5px)),
             linear-gradient(#000 0 0),
@@ -741,7 +754,9 @@ html.darkmode .exif-duo { color: rgba(200, 190, 185, 0.38); }
             right -24px top -24px,
             left -24px bottom -24px;
     }
+}
 
+@media (min-width: 1060px) {
     /* 13.5rem clears a 4-line label down to ~3:2 pair photos and
        ~3.5:1 xpan at this breakpoint */
     p[data-xpan]:has(> .exif-right):hover img,
@@ -752,6 +767,38 @@ html.darkmode .exif-duo { color: rgba(200, 190, 185, 0.38); }
     /* Xpan label sits inside the cut, 6.25em in from the viewport edge */
     p[data-xpan] > .exif-right {
         left: calc(50% + 50vw - 6.25em);
+    }
+}
+
+/* Tategaki (vertical-rl): the columns beside a photo are text, so the label
+   can't sit next to it. It goes inside the photo's top-right corner (where
+   a right-to-left page starts) and reads horizontally. The vertical-rl <p>
+   is exactly as wide as its photo, so 100% is the photo's right edge.
+   901–1059px resets the tap-panel styling above (narrower tategaki pages
+   flow horizontally and keep the panel). */
+@media (min-width: 901px) {
+    .tategaki-content .exif {
+        writing-mode: horizontal-tb;
+        position: absolute;
+        top: 0;
+        left: calc(100% - 6.25em);
+        width: auto;
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        block-size: auto;
+        overflow: visible;
+        visibility: visible;
+        background: none;
+        box-shadow: none;
+        opacity: 0;
+        transition: opacity 0.2s ease-in-out;
+    }
+
+    .tategaki-content p:hover > .exif { opacity: 1; }
+
+    .tategaki-content .exif-para:has(> .exif-right):hover img {
+        --exif-cut: 13.5rem;
     }
 }
 
@@ -1495,7 +1542,7 @@ details:not(.tategaki-content details) > :last-child:not(:has(img[alt~="_gallery
     display: flex;
     gap: 1.87rem;
     align-items: flex-start; /* pin year label to top of the group */
-    margin-bottom: 2.4rem; /* same stacked spacing as .hcol-group */
+    margin-bottom: 2.5rem; /* same stacked spacing as .hcol-group */
 }
 
 /* Vertical Japanese formal-numeral year label (弐零弐陸 style).
