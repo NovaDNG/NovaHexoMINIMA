@@ -28,7 +28,10 @@ test('formatAperture: null', () => {
 
 // ── formatShutterSpeed ────────────────────────────────────
 test('formatShutterSpeed: fractional < 1s', () => {
-  assert.equal(formatShutterSpeed('1/500'), '<sup>1</sup><sub>500</sub>s');
+  assert.equal(
+    formatShutterSpeed('1/500'),
+    '<span aria-hidden="true"><sup>1</sup><sub>500</sub>s</span><span class="visually-hidden">1/500s</span>'
+  );
 });
 test('formatShutterSpeed: whole seconds', () => {
   assert.equal(formatShutterSpeed('2'), '2s');
@@ -144,10 +147,10 @@ test('processHtml: gallery paragraph gets gallery classes', () => {
 test('processHtml: gallery labels follow their own photo', () => {
   const input = '<p><img src="a.avif" alt="A _gallery <"><img src="b.avif" alt="B _gallery >"></p>';
   const result = processHtml(input, { 'a.avif': 'EA', 'b.avif': 'EB' });
-  assert.ok(result.includes('alt="A _gallery <"><small class="exif exif-gallery-left">EA</small><img src="b.avif"'),
-    'left label sits between the two photos');
-  assert.ok(result.includes('alt="B _gallery >"><small class="exif exif-gallery-right">EB</small></p>'),
-    'right label follows the second photo');
+  assert.ok(result.includes('alt="A" data-gallery="" data-align="left"><small class="exif exif-gallery-left">EA</small><img src="b.avif"'),
+    'left label sits between the two photos and tokens move to data-*');
+  assert.ok(result.includes('alt="B" data-gallery="" data-align="right"><small class="exif exif-gallery-right">EB</small></p>'),
+    'right label follows the second photo and tokens move to data-*');
 });
 
 test('processHtml: label follows the link around a linked photo', () => {
@@ -281,9 +284,12 @@ test('processHtml: lone gallery photo gets a one-sided duo', () => {
   assert.ok(result.includes('</p>' + DUO(null, 'EA', 'gallery') + '<p>text</p>'));
 });
 
-test('processHtml: gallery without EXIF is untouched', () => {
+test('processHtml: gallery without EXIF strips tokens to data-* without injecting EXIF or duo', () => {
   const input = `<p>${G('A _gallery <', 'a.avif')}</p>\n<p>${G('B _gallery >', 'b.avif')}</p>`;
-  assert.equal(processHtml(input, {}), input);
+  assert.equal(
+    processHtml(input, {}),
+    '<p><img src="a.avif" alt="A" data-gallery="" data-align="left"></p>\n<p><img src="b.avif" alt="B" data-gallery="" data-align="right"></p>'
+  );
 });
 
 test('processHtml: runs the pair pass alongside paragraphs', () => {
@@ -340,7 +346,22 @@ test('processHtml: manual _xpan still promotes 3:2 photo', () => {
 test('processHtml: float-aligned or gallery wide images do not auto-xpan', () => {
   const dims = { 'w.avif': { width: 5700, height: 2105 } };
   assert.equal(processHtml('<p><img src="w.avif" alt="centred &gt;&lt;"></p>', {}, dims),
-    '<p><img src="w.avif" alt="centred &gt;&lt;"></p>');
+    '<p><img src="w.avif" alt="centred" data-align="center"></p>');
   assert.equal(processHtml('<p><img src="w.avif" alt="_gallery &lt;"></p>', {}, dims),
-    '<p><img src="w.avif" alt="_gallery &lt;"></p>');
+    '<p><img src="w.avif" alt="" data-gallery="" data-align="left"></p>');
+});
+
+test('processHtml: extracts tokens from standalone images and preserves internal < in alt', () => {
+  assert.equal(
+    processHtml('<img src="/Works/512x512@2x.avif" alt="Rune macOS Icon _gallery ><" class=noshadow>', {}),
+    '<img src="/Works/512x512@2x.avif" alt="Rune macOS Icon" class=noshadow data-gallery="" data-align="center">'
+  );
+  assert.equal(
+    processHtml('<p><img src="a.avif" alt="bus going <left _gallery >"></p>', {}),
+    '<p><img src="a.avif" alt="bus going <left" data-gallery="" data-align="right"></p>'
+  );
+  assert.equal(
+    processHtml('<p><img src="a.avif" alt="photo _gallery"></p>', {}),
+    '<p><img src="a.avif" alt="photo" data-gallery=""></p>'
+  );
 });

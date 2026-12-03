@@ -85,7 +85,10 @@
 
   <!-- Mobile Specific Metas
   –––––––––––––––––––––––––––––––––––––––––––––––––– -->
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="text-scale" content="scale">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="expect" href="#main-content" blocking="render">
 
   <style id="critical-theme-bg">
     html { background: #eae6e2; }
@@ -157,13 +160,19 @@
       animation: yoiFadeOnly 0.7s;
     }
 
+    @media (prefers-reduced-motion: reduce) {
+      .page-yoishigure .trans > * {
+        animation: none;
+      }
+    }
+
     .yoi-float-nav {
       position: fixed;
-      top: 8rem;
+      top: 5rem;
       right: 0;
       z-index: 24;
-      width: 4.9rem;
-      max-width: calc(100vw - 0.8rem);
+      width: 3.0625rem;
+      max-width: calc(100vw - 0.5rem);
       background: #EBE6E2DE;
       box-shadow: 0 6px 12px 8px rgba(0, 123, 187, 0.12);
       backdrop-filter: blur(8px) saturate(56%);
@@ -199,11 +208,8 @@
   <% if (theme.usercss) { %>
   <%- css(theme.usercss) %>
   <% } %>
-  <!-- Deferred non-critical CSS -->
-  <link rel="stylesheet" href="<%- url_for('css/prism-dark.css') %>" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="<%- url_for('css/prism-dark.css') %>"></noscript>
-  <link rel="stylesheet" href="<%- url_for('css/prism-line-numbers.css') %>" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="<%- url_for('css/prism-line-numbers.css') %>"></noscript>
+  <%- css('css/prism-dark.css') %>
+  <%- css('css/prism-line-numbers.css') %>
   <% if (hasYoishigureStyles) { %>
   <%- css('css/yoishigure.css') %>
   <% } %>
@@ -214,18 +220,20 @@
 
   <!-- Favicon
   –––––––––––––––––––––––––––––––––––––––––––––––––– -->
-  <link rel="icon" type="image/png" href="<%- theme.favicon %>">
+  <link rel="icon" type="image/avif" href="<%- url_for(theme.favicon || '/images/Cube-128.avif') %>">
+  <link rel="icon" type="image/png" href="<%- url_for('/images/Cube-128.png') %>">
 
   <!-- Custom Theme Color Style
   –––––––––––––––––––––––––––––––––––––––––––––––––– -->
   <%- partial('partial/tcolor') %>
 
   <script data-goatcounter="https://novadng.goatcounter.com/count"
-        async src="//gc.zgo.at/count.js"></script>
+        async src="https://gc.zgo.at/count.js"></script>
 
 </head>
 
 <body<% if (isYoishigureIndex) { %> class="page-yoishigure"<% } else if (isYoishigureSub) { %> class="page-yoishigure page-yoishigure-sub"<% } %>>
+  <a class="skip-link visually-hidden-focusable" href="#main-content">Skip to content</a>
   <%
     var isPageOrPost = page.layout === 'post' || page.layout === 'page' || page.layout === 'horizoncolumns';
     var hasPageBreadcrumb = false;
@@ -243,13 +251,15 @@
         <% if (!isPageOrPost && !hasPageBreadcrumb) { %>
           <%- partial('partial/header') %>
         <% } %>
-        <div class="trans">
-          <% if (page.yoishigure_index) { %>
-          <%- partial('partial/yoishigure_float_nav') %>
-          <% } %>
-          <%- body %>
-          <%- partial('partial/footer') %>
-        </div>
+        <main id="main-content" tabindex="-1">
+          <div class="trans">
+            <% if (page.yoishigure_index) { %>
+            <%- partial('partial/yoishigure_float_nav') %>
+            <% } %>
+            <%- body %>
+            <%- partial('partial/footer') %>
+          </div>
+        </main>
         <% if (isPageOrPost && !hasPageBreadcrumb) { %>
           <%- partial('partial/pheader')  %>
         <% } %>
@@ -382,24 +392,36 @@
   </script>
   <% } %>
   <script>
-    // Non-tategaki <details>: match the inline lyrics panel's exclusive open
-    // and outside-click dismiss; expand/collapse animation itself is pure CSS
-    // via ::details-content.
+    // Non-tategaki <details>: adopt native <details name="..."> for sibling
+    // exclusivity and keep outside-click dismiss; expand/collapse animation
+    // itself is pure CSS via ::details-content.
     (function () {
       function isManagedDetails(el) {
         return el && el.tagName === 'DETAILS' && !el.closest('.tategaki-content');
       }
 
-      document.addEventListener('toggle', function (event) {
-        var details = event.target;
-        if (!isManagedDetails(details) || !details.open) return;
-
-        document.querySelectorAll('details[open]').forEach(function (other) {
-          if (other === details || !isManagedDetails(other)) return;
-          if (other.contains(details) || details.contains(other)) return;
-          other.open = false;
+      function assignDetailsNames() {
+        document.querySelectorAll('details').forEach(function (details) {
+          if (!isManagedDetails(details) || details.hasAttribute('name')) return;
+          var depth = 0;
+          var parent = details.parentElement && details.parentElement.closest
+            ? details.parentElement.closest('details')
+            : null;
+          while (parent && isManagedDetails(parent)) {
+            depth += 1;
+            parent = parent.parentElement && parent.parentElement.closest
+              ? parent.parentElement.closest('details')
+              : null;
+          }
+          details.setAttribute('name', 'site-details-' + depth);
         });
-      }, true);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', assignDetailsNames, { once: true });
+      } else {
+        assignDetailsNames();
+      }
 
       document.addEventListener('click', function (event) {
         var target = event.target;

@@ -1,4 +1,15 @@
 <% if (theme.giscus.enable) { %>
+  <%
+    var _rawGiscusLang = String(page.lang || 'en').trim().toLowerCase();
+    var _giscusLang = 'en';
+    if (_rawGiscusLang === 'zh-hant' || _rawGiscusLang === 'zh-tw' || _rawGiscusLang === 'zh') {
+      _giscusLang = 'zh-TW';
+    } else if (_rawGiscusLang === 'zh-hans' || _rawGiscusLang === 'zh-cn') {
+      _giscusLang = 'zh-CN';
+    } else if (_rawGiscusLang === 'ja' || _rawGiscusLang === 'jp') {
+      _giscusLang = 'ja';
+    }
+  %>
   <hr>
   <div id="giscus"></div>
 
@@ -80,7 +91,7 @@
           emitMetadata: '0',
           inputPosition: 'top',
           theme: getGiscusTheme(),
-          lang: 'en',
+          lang: '<%= _giscusLang %>',
           loading: 'lazy'
         };
 

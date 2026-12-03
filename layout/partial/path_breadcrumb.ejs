@@ -90,16 +90,17 @@ var nextChapter = (typeof honoruka_next_chapter === 'function') ? honoruka_next_
 <% if (showBreadcrumb || nextChapter) { %>
   <nav class="depth-breadcrumb" aria-label="Breadcrumb">
     <% if (showBreadcrumb) { %>
-      <span class="depth-breadcrumb__trail">
-        <% visibleCrumbs.forEach(function (c, idx) { %>
-          <% if (idx > 0) { %><span class="depth-breadcrumb__sep" aria-hidden="true">></span><% } %>
-          <% if (c.isLast) { %>
-            <span class="depth-breadcrumb__current"><%= c.label %></span>
-          <% } else { %>
-            <a href="<%- c.href %>"><%= c.label %></a>
-          <% } %>
+      <ol class="depth-breadcrumb__list">
+        <% visibleCrumbs.forEach(function (c) { %>
+          <li>
+            <% if (c.isLast) { %>
+              <span class="depth-breadcrumb__current" aria-current="page"><%= c.label %></span>
+            <% } else { %>
+              <a href="<%- c.href %>"><%= c.label %></a>
+            <% } %>
+          </li>
         <% }) %>
-      </span>
+      </ol>
     <% } %>
     <% if (nextChapter) { %>
       <a class="depth-breadcrumb__next" rel="next" href="<%- url_for(nextChapter.href) %>"><%= nextChapter.title %> →</a>

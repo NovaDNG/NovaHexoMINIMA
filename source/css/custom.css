@@ -11,7 +11,7 @@
 
 html {
     overflow-y: auto;
-    overflow-x: hidden;
+    overflow-x: clip;
     scroll-behavior: smooth;
     background: #eae6e2;
     transition: background-color 0.2s ease-in-out;
@@ -29,7 +29,7 @@ body {
     /* Keep a single root scroller (html) to avoid extra scrollbar gutters
        that appear as right-edge color strips in Firefox/Chromium. */
     overflow-y: visible;
-    overflow-x: hidden;
+    overflow-x: clip;
     transition: color 0.2s ease-in-out;
     background: transparent;
     text-rendering: geometricPrecision;
@@ -108,6 +108,61 @@ html.darkmode body {
     display: none;
 }
 
+/* Keyboard focus indicator (WCAG 2.4.7) */
+:where(a, button, summary, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--focus-ring, currentColor);
+    outline-offset: 2px;
+}
+
+/* Visually hidden utilities & skip link */
+.visually-hidden,
+.visually-hidden-focusable:not(:focus):not(:focus-within) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+    position: fixed;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 1000;
+    padding: 0.5rem 0.875rem;
+    background-color: #eae6e2;
+    background-image: none;
+    color: #111;
+    border: 2px solid currentColor;
+    border-radius: 4px;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+html.darkmode .skip-link:focus,
+html.darkmode .skip-link:focus-visible {
+    background-color: rgb(25, 25, 26);
+    color: #e9e6e2;
+}
+
+/* Responsive horizontal table wrapper */
+.table-scroll {
+    overflow-x: auto;
+    max-width: 100%;
+}
+
+/* Parenthesized editorial notes (replaces inline style for CSP) */
+.paren-note {
+    font-weight: 600;
+    font-size: 0.87em;
+    color: color-mix(in srgb, currentColor 72%, transparent);
+}
+
 
 /* ============================================================
    LAYOUT UTILITIES
@@ -125,7 +180,7 @@ html.darkmode body {
 }
 
 .mb-2 {
-    margin-bottom: 5rem;
+    margin-bottom: 3.125rem;
 }
 
 .mb-3 {
@@ -149,16 +204,16 @@ html.darkmode body {
 }
 
 .mt-1 {
-    margin-top: 1.33rem;
+    margin-top: 0.83125rem;
 }
 
 .mt-2 {
-    margin-top: 5rem;
+    margin-top: 3.125rem;
     width: 100%; /* ensures block stretches full width inside floated/flex parents */
 }
 
 .mt-3 {
-    margin-top: 8rem;
+    margin-top: 5rem;
 }
 
 .mx-auto {
@@ -173,9 +228,9 @@ html.darkmode body {
 .hr {
     --hr-ornament: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='421'%20height='81.9'%20viewBox='0%200%20421%2081.9'%3E%3Cpath%20d='M186.8,76.5c-6-6.2-16.5-13.1-26.4-17.6-7.2-3.3-15.2-5.8-23.3-8-8.2-2.2-19.9-5.6-27.4-8.7-9.2-16.1-24.9-30.4-42.8-41.3-2-1-3.3-1.2-4.1-.6-.6,.7-.8,2-.1,4.2,6.3,18.7,17.3,31.8,33.7,37.8,4.3,1.5,8.7,2.6,13.5,2.6,7.3,3.3,15.2,5.9,21.2,7.7-21.7-1.3-46.2,8.1-65.9,3.5-.3-.1-.6-.1-.9-.2,1.5-14.9-5.1-26.2-19.7-32.9-.7,1.8-1.1,4-1.4,6.2-5.9-10.3-13.5-16.5-22.5-18.8-.4,2.7,0,5.2,.5,8-5.9-4.4-13.1-7.5-21.2-8.9,1.4,7.3,5.1,13.8,11.5,19.4-1.9-.2-3,.1-4.2,.5,3.9,9.6,10.4,15.2,18.8,16.8-1,.5-2.1,1.3-3.2,2,14,11.4,29.7,14.8,40.5,9.8,1.2,.4,2.4,.7,3.6,1,22.7,5.2,48-8.8,78.4-1.6-11.5-.1-19.8,3.5-28.2,7.9-2.1,1.1-4.4,2.1-6.6,3.1-17.2-4.9-33.7-.7-44.5,.9-3.7,.5-4.5,2.9-1.5,5,4.8,3.4,10.1,5.6,15.7,6.9,10.9,2.3,20.7-1.1,30.9-10.5,2.9-1.3,5.8-2.6,8.6-4,10.1-4.9,20.6-8.3,35.3-4.9,8.3,2,16.6,6.7,23.4,12.9,2.9,2.6,4.2,3.9,4.9,4.7,2,2.2,3,2.6,4.4,1.1,1.3-1.3,.9-2.1-1-4zm-81.3-36.3c-8.4-4.6-25.8-17.4-38.5-35.3,15.8,9.5,28.6,21.2,38.5,35.3zm-39-34.9c10.2,15.3,22.1,27.6,35.4,35.5-1.7-.5-3.5-1.1-5.3-1.8-13.8-5.5-23.9-16.9-30.1-33.7zm-38.6,43.7c2.1-1.4,4.4-2,6.6-2.4,.4-.2,.4-.5,.4-.7l-.1-.7c0-.2-.1-.4-.5-.6-10.5,.5-18.2-3.3-22.9-12.9,2.1,.1,4.6,.6,8.2,1.5,.4,.2,.3,0,.4-.2l.2-.2c.1-.2,0-.3-.3-.6-8.1-6.3-12.8-12-15.3-18.4,7.5,2.2,13.8,5.8,19.3,10.4,.1,.2,.3,.3,.5,.2l.8-.1c.2,0,.4-.3,.4-.5-1.1-3.4-1.5-6.1-1.8-8.8,8.4,3.5,14.8,10.9,20.4,22.5,.3,.2,.5,.3,.7,.5l.4,.1c.2,.1,.5-.1,.4-.4,.3-4.6,.6-7.4,1.2-10,10.2,6.2,14.8,15.2,14,27-4.7-2.9-9.5-9.5-11.2-15.7-.6-2.3-.9-3.5-1.3-3.5-.3-.1-.8,1.5-.2,4.2,1,4.7,3.6,9.4,7,12.8-7.1-3.3-14.5-8.3-21-13.5-2.9-4-4.7-8.6-5.5-13.2-.4-2.5-.6-3.8-1.1-3.8-.4,0-.7,1.4-.3,3.9,.4,3.6,1.5,6.9,3.1,9.9-5.7-5-10.6-9.9-13.7-13.8-2.2-2.8-3.4-3.3-3.8-3.1-.3,.2,.5,1.8,3.8,5.5,3.7,4.2,9.2,9.9,15.8,15.6-3.5-1.1-6.7-2.3-9.7-4.4-2.2-1.5-3-1.9-3.6-2.1-.5-.2-.8-.1-.3,.4,5.1,4.7,11,7,16.4,8.4,4,3.2,8.5,6.4,13.2,9.1-3.4-.7-6.6-1.6-9.4-2.7-2.4-.9-3.7-1.5-4-1,0,.4,.8,1.3,3.1,2.3,4.5,1.9,9.9,3.8,16.3,4.5,1.5,.8,3.1,1.4,4.6,2-8.6,2.9-20-.1-31.2-7.5zm78.6,21c-10.9,3.9-23.3,5.7-37.9,1.9,10.7-1.1,22.9-5,37.9-1.9zm-25.7,8c-4.6-.9-9-2.8-13.1-5.3,15.8,4.8,27.4,3.5,37.3,.3-7.9,5.3-15.6,6.9-24.2,5zm328.7-49.7c6.3-5.6,10.1-12.1,11.5-19.3-8.1,1.4-15.3,4.4-21.2,8.9,.5-2.8,.9-5.3,.5-8-9,2.3-16.6,8.5-22.5,18.7-.2-2.2-.7-4.3-1.4-6.2-14.7,6.9-21.3,18.3-19.6,33.5l-.8,.2c-19.7,4.6-44.2-4.8-65.9-3.5,6-1.8,13.9-4.4,21.2-7.7,4.8,0,9.2-1.1,13.5-2.6,16.4-6,27.4-19.1,33.7-37.8,.7-2.2,.5-3.5-.1-4.2-.8-.6-2.1-.4-4.1,.6-17.9,10.9-33.6,25.2-42.8,41.3-7.5,3.1-19.2,6.5-27.4,8.7-8.1,2.2-16.1,4.7-23.3,8-9.9,4.5-20.4,11.4-26.4,17.6-1.9,1.9-2.3,2.7-1,4,1.4,1.5,2.4,1.1,4.4-1.1,.7-.8,2-2.1,4.9-4.7,6.8-6.2,15.1-10.9,23.4-12.9,14.7-3.4,25.2,0,35.3,4.9,2.8,1.4,5.7,2.7,8.6,4,10.2,9.4,20,12.8,30.9,10.5,5.6-1.3,10.9-3.5,15.7-6.9,3-2.1,2.2-4.5-1.5-5-10.8-1.6-27.3-5.8-44.5-.9-2.2-1-4.5-2-6.6-3.1-8.4-4.4-16.7-8-28.2-7.9,30.4-7.2,55.7,6.8,78.4,1.6,1.4-.3,2.8-.7,4.2-1.2,10.6,4.9,26,1.5,39.7-10.2-1.1-.7-2.2-1.5-3.2-1.9,8.4-1.7,14.9-7.3,18.8-16.8-1.2-.5-2.3-.7-4.2-.6zm-55.3-23.4c-12.7,17.9-30.1,30.7-38.5,35.3,9.9-14.1,22.7-25.8,38.5-35.3zm-29.6,34.1c-1.8,.7-3.6,1.3-5.3,1.8,13.3-7.9,25.2-20.2,35.4-35.5-6.2,16.8-16.3,28.2-30.1,33.7zm62.1,5.1c-.4,.1-.5,.3-.5,.5l-.1,.7c0,.3,0,.6,.4,.7,2.2,.4,4.5,1,6.6,2.4-10.8,7.1-21.7,10.2-30.3,7.8,1.4-.5,2.7-1.1,3.9-1.7,6.4-.7,11.8-2.6,16.3-4.5,2.3-1,3.1-1.9,3.1-2.3-.3-.5-1.6,.1-4,1-2.8,1.1-6,2-9.4,2.7,4.7-2.7,9.2-5.9,13.2-9.1,5.4-1.4,11.3-3.7,16.4-8.4,.5-.5,.2-.6-.3-.4-.6,.2-1.4,.6-3.6,2.1-3,2.1-6.2,3.3-9.7,4.4,6.6-5.7,12.1-11.4,15.8-15.6,3.3-3.7,4.1-5.3,3.8-5.5-.4-.2-1.6,.3-3.8,3.1-3.1,3.9-8,8.8-13.7,13.8,1.6-3,2.7-6.3,3.1-9.9,.4-2.5,.1-3.9-.3-3.9-.5,0-.7,1.3-1.1,3.8-.8,4.6-2.6,9.2-5.5,13.2-6.5,5.2-13.9,10.2-21,13.5,3.4-3.4,6-8.1,7-12.8,.6-2.7,.1-4.3-.2-4.2-.4,0-.7,1.2-1.3,3.5-1.7,6.2-6.6,12.9-11.3,15.8-1.2-12.1,3.4-21.4,13.9-27.7,.7,2.6,.9,5.5,1.2,10-.1,.3,.2,.5,.5,.4l.3-.1c.2-.1,.4-.2,.6-.5,5.7-11.5,12.2-19,20.4-22.5-.2,2.7-.5,5.4-1.7,8.8-.1,.3,.2,.5,.4,.5l.8,.1c.2,.1,.4,0,.5-.2,5.5-4.6,11.8-8.2,19.3-10.3-2.5,6.3-7.3,12-15.3,18.3-.4,.1-.4,.4-.3,.6l.1,.2c.1,.3,.1,.4,.4,.3,3.7-1,6.1-1.5,8.3-1.6-4.7,9.7-12.4,13.5-22.9,13zm-34.1,27.8c-14.6,3.8-27,2-37.9-1.9,15-3.1,27.2,.8,37.9,1.9zm-12.2,6.1c-8.6,1.9-16.3,.3-24.2-5,9.9,3.2,21.5,4.5,37.3-.3-4.1,2.5-8.5,4.4-13.1,5.3z'/%3E%3C/svg%3E");
     display: block;
-    margin: 3.3rem auto;
-    width: 6.57rem;
-    height: 1.28rem;
+    margin: 2.0625rem auto;
+    width: 4.10625rem;
+    height: 0.8rem;
     border: 0;
     font-size: 0;
     line-height: 0;
@@ -191,19 +246,19 @@ html.darkmode body {
     mask-repeat: no-repeat;
 }
 
-/* Utility: add 2rem left margin */
+/* Utility: add 1.25rem left margin */
 .ml {
-    margin-left: 2rem;
+    margin-left: 1.25rem;
 }
 
-/* Utility: add 0.7rem left margin (smaller variant) */
+/* Utility: add 0.4375rem left margin (smaller variant) */
 .ml-0 {
-    margin-left: 0.7rem;
+    margin-left: 0.4375rem;
 }
 
-/* Utility: add 4rem left padding (used for title column in header) */
+/* Utility: add 2.5rem left padding (used for title column in header) */
 .ml-1 {
-    padding-left: 4rem;
+    padding-left: 2.5rem;
 }
 
 /* --- Alignment --- */
@@ -220,13 +275,90 @@ html.darkmode body {
 
 
 /* ============================================================
+   HEADINGS (Semantic H1/H2 aliases matching original sizes)
+   ============================================================ */
+
+h1.page-title {
+    font-size: 1.75rem;
+    line-height: 1.25;
+    text-align: center;
+}
+
+h1.section-title {
+    font-size: 1.45625rem;
+    line-height: 1.3;
+}
+
+h2.all-posts-heading {
+    font-size: 1.16875rem;
+    line-height: 1.35;
+    text-align: left;
+}
+
+
+/* ============================================================
    HEADER & NAVIGATION
    ============================================================ */
 
-/* Dark/light mode toggle button */
+/* Site title (formerly <h3>) */
+.site-title {
+    margin-top: 3.125rem;
+    margin-bottom: 1.5625rem;
+    font-family:
+        "Redaction-Bold",
+        garamond-premier-pro,
+        eb-garamond,
+        Charter,
+        MetroSungPlus-TC,
+        "HYXuanSong",
+        "FZYouSongJ GBK",
+        toppan-bunkyu-midashi-min-st,
+        ten-mincho,
+        "Ten Mincho Text",
+        "Source Han Serif",
+        "Noto Serif TC",
+        -apple-system,
+        BlinkMacSystemFont,
+        serif;
+    font-weight: 800;
+    font-feature-settings:
+        "liga",
+        "case",
+        "swsh" 2;
+    font-variant-numeric: oldstyle-nums;
+    font-size: 1.45625rem;
+    line-height: 1.3;
+}
+
+.site-title.mb-2 {
+    margin-top: 0;
+    margin-bottom: 3.125rem;
+}
+
+/* Dark/light mode toggle wrapper & button */
 .mode {
     position: absolute;
     display: block;
+    margin-bottom: 1.5625rem;
+    font-family:
+        "Redaction-Bold",
+        garamond-premier-pro,
+        eb-garamond,
+        Charter,
+        MetroSungPlus-TC,
+        "HYXuanSong",
+        "FZYouSongJ GBK",
+        toppan-bunkyu-midashi-min-st,
+        ten-mincho,
+        "Ten Mincho Text",
+        "Source Han Serif",
+        "Noto Serif TC",
+        -apple-system,
+        BlinkMacSystemFont,
+        serif;
+    font-weight: 800;
+    font-size: 1.45625rem;
+    line-height: 1.3;
     cursor: pointer;
     -webkit-touch-callout: none;
     -webkit-user-select: none;
@@ -234,6 +366,41 @@ html.darkmode body {
     -moz-user-select: none;
     -ms-user-select: none;
     user-select: none;
+}
+
+.theme-toggle {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 24px;
+    min-block-size: 24px;
+    height: auto;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    letter-spacing: normal;
+    text-transform: none;
+    line-height: 1;
+    cursor: pointer;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.theme-toggle:hover,
+.theme-toggle:focus {
+    color: inherit;
+    border-color: transparent;
+}
+
+.theme-toggle.hidden {
+    display: none;
 }
 
 /* In the pheader footer form the switch must stay in normal flow. As
@@ -258,7 +425,7 @@ html.darkmode body {
         display: flex;
         align-items: baseline;
         width: 100%;
-        gap: 0.5rem;
+        gap: 0.3125rem;
     }
     #pheader > .row:not(.mb-2) > .two.columns,
     #pheader > .row:not(.mb-2) > .six.columns {
@@ -266,7 +433,7 @@ html.darkmode body {
         width: auto;
     }
     #pheader > .row:not(.mb-2) > .six.columns {
-        padding-left: 0;   /* drop .ml-1's 4rem indent so the title hugs the switch */
+        padding-left: 0;   /* drop .ml-1's 2.5rem indent so the title hugs the switch */
     }
 }
 
@@ -275,19 +442,85 @@ html.darkmode body {
     max-width: 50px;
 }
 
-/* Skeleton's 9-column div that wraps the nav link row.
+/* Skeleton's 9-column div/nav that wraps the nav link row.
    Flex + gap replaces per-link margins so items wrap without trailing space. */
-.nine.columns.nav {
+.nine.columns.nav,
+.nav-list {
     display: flex;
     flex-wrap: wrap;
-    gap: 1.15rem 3.33rem;
+    gap: 0.71875rem 2.08125rem;
+}
+
+.nav-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.nav-list > li {
+    margin: 0;
+    padding: 0;
 }
 
 /* Constrain the hover-highlight block to font-size height.
    Without this, the background box inherits body line-height (1.67),
    making the block extend far below the visible glyphs. */
-.nine.columns.nav a:not(.icon) {
+.nine.columns.nav a:not(.icon),
+.nav-list a:not(.icon) {
+    position: relative;
     line-height: 1;
+}
+
+.nav-list a::after {
+    content: "";
+    position: absolute;
+    inset: -5px -6px;
+}
+
+/* Pagination list reset */
+.pagination-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.pagination-list > li {
+    margin-bottom: 0;
+}
+
+.pagination-list a {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    min-inline-size: 24px;
+    min-block-size: 24px;
+}
+
+.pagination-list a::after {
+    content: "";
+    position: absolute;
+    inset: -5px -6px;
+}
+
+@media (pointer: coarse) {
+    .theme-toggle {
+        min-inline-size: 44px;
+        min-block-size: 44px;
+    }
+
+    .nav-list a::after,
+    .pagination-list a::after {
+        inset: -14px -8px;
+    }
+
+    .pagination-list a {
+        min-inline-size: 44px;
+        min-block-size: 44px;
+    }
 }
 
 /* Keep the current-page nav link in the same visual state as hover */
@@ -323,6 +556,7 @@ img {
     max-width: 100%;
     height: auto;
     max-height: 100vh;
+    max-height: 100dvh;
     /* Shadow is revealed only after the image loads (see img.img-loaded) so empty
        reserved placeholders show no shadow; it then fades in via this transition. */
     box-shadow: none;
@@ -331,9 +565,10 @@ img {
 }
 
 /* Reserve exact rendered dimensions before lazy images download, while honoring
-   both max-width and max-height: 100vh without distorting portrait aspect ratios. */
+   both max-width and max-height: 100vh/100dvh without distorting portrait aspect ratios. */
 img[style*="--img-w"] {
     width: min(calc(var(--img-w) * 1px), 100%, calc(100vh * var(--img-w) / var(--img-h)));
+    width: min(calc(var(--img-w) * 1px), 100%, calc(100dvh * var(--img-w) / var(--img-h)));
 }
 
 img.noshadow {
@@ -349,7 +584,7 @@ img.img-loaded:not(.noshadow) {
 }
 
 p[data-mt] {
-    margin-top: 7rem;
+    margin-top: 4.375rem;
 }
 
 p[data-mm] {
@@ -359,37 +594,38 @@ p[data-mm] {
 
 @media (min-width: 550px) {
     /*
-      Side by side gallery — use alt text alignment flags:
+      Side by side gallery — data-gallery / data-align (preferred) and legacy alt flags:
         [image >](path)   right-float
         [image <](path)   left-float
         [image ><](path)  centred
         [image _gallery](path) [image _gallery](path) side-by-side pair
     */
-    img[alt~="_gallery"] {
+    :is(img[data-gallery], img[alt~="_gallery"]) {
         max-width: 49.25%;
-        margin-bottom: 1.33rem;
+        margin-bottom: 0.83125rem;
     }
 
-    img[alt~="_gallery"][style*="--img-w"] {
+    :is(img[data-gallery], img[alt~="_gallery"])[style*="--img-w"] {
         width: min(calc(var(--img-w) * 1px), 49.25%, calc(100vh * var(--img-w) / var(--img-h)));
+        width: min(calc(var(--img-w) * 1px), 49.25%, calc(100dvh * var(--img-w) / var(--img-h)));
     }
 
-    img[alt$=">"] {
+    :is(img[data-align="right"], img[alt$=">"]) {
         float: right;
     }
 
-    img[alt$="<"] {
+    :is(img[data-align="left"], img[alt$="<"]) {
         float: left;
     }
 
-    img[alt$="><"] {
+    :is(img[data-align="center"], img[alt$="><"]) {
         display: block;
         margin: auto auto 2% auto;
         float: none !important;
     }
 
     /* Break-out layout: non-gallery images and media expand beyond the container's max-width so they feel full-bleed on wider screens */
-    .container img:not(.icon):not(.random-frame__img):not([alt~="_gallery"]):not([alt$=">"]):not([alt$="<"]):not([alt$="><"]),
+    .container img:not(.icon):not(.random-frame__img):not([data-gallery]):not([alt~="_gallery"]):not([data-align="right"]):not([alt$=">"]):not([data-align="left"]):not([alt$="<"]):not([data-align="center"]):not([alt$="><"]),
     .container video,
     .container iframe:not(.giscus-frame):not(.giscus):not([id^="twitter-widget-"]),
     .container embed,
@@ -402,19 +638,20 @@ p[data-mm] {
         max-width: min(120%, 100vw);
     }
 
-    .container img[style*="--img-w"]:where(:not(.icon):not(.random-frame__img):not([alt~="_gallery"]):not([alt$=">"]):not([alt$="<"]):not([alt$="><"])) {
+    .container img[style*="--img-w"]:where(:not(.icon):not(.random-frame__img):not([data-gallery]):not([alt~="_gallery"]):not([data-align="right"]):not([alt$=">"]):not([data-align="left"]):not([alt$="<"]):not([data-align="center"]):not([alt$="><"])) {
         width: min(calc(var(--img-w) * 1px), 120%, 100vw, calc(100vh * var(--img-w) / var(--img-h)));
+        width: min(calc(var(--img-w) * 1px), 120%, 100vw, calc(100dvh * var(--img-w) / var(--img-h)));
     }
 
     /* Gap below each break-out image inside a <p> so that consecutive images
        (marked puts them in one <p> when no blank line separates them) get
        visible spacing. :last-of-type removes the trailing gap on the final img
        so it doesn't double up with the paragraph's own margin-block. */
-    .container p > img:not(.icon):not([alt~="_gallery"]) {
-        margin-bottom: 1.33rem;
+    .container p > img:not(.icon):not([data-gallery]):not([alt~="_gallery"]) {
+        margin-bottom: 0.83125rem;
     }
 
-    .container p > img:not(.icon):not([alt~="_gallery"]):last-of-type {
+    .container p > img:not(.icon):not([data-gallery]):not([alt~="_gallery"]):last-of-type {
         margin-bottom: 0;
     }
 
@@ -426,7 +663,7 @@ p[data-mm] {
     }
 
     /* Gallery paragraph: zero font-size removes inline whitespace between images */
-    .container p:has(img[alt~="_gallery"]) {
+    .container p:has(img[data-gallery], img[alt~="_gallery"]) {
         width: min(120%, 100vw);
         position: relative;
         left: 50%;
@@ -436,27 +673,27 @@ p[data-mm] {
     }
 
     /* Keep text after gallery from wrapping around floated images */
-    .container p:has(img[alt~="_gallery"]) + p:not(:has(img[alt~="_gallery"])),
-    .container p:has(img[alt~="_gallery"]) + blockquote,
+    .container p:has(img[data-gallery], img[alt~="_gallery"]) + p:not(:has(img[data-gallery], img[alt~="_gallery"])),
+    .container p:has(img[data-gallery], img[alt~="_gallery"]) + blockquote,
     /* …also when the gallery's EXIF duo sits in between (hidden at ≥1060px) */
-    .container .exif-duo + p:not(:has(img[alt~="_gallery"])),
+    .container .exif-duo + p:not(:has(img[data-gallery], img[alt~="_gallery"])),
     .container .exif-duo + blockquote {
         clear: both;
     }
 
     /* Image links: strip underline and let the hover filter do the work */
-    .container a:has(> img:not(.icon):not([alt~="_gallery"])) {
+    .container a:has(> img:not(.icon):not([data-gallery]):not([alt~="_gallery"])) {
         display: block;
         text-decoration: none;
         background: none;
     }
 
-    .container a:has(> img:not(.icon):not([alt~="_gallery"])) > img {
+    .container a:has(> img:not(.icon):not([data-gallery]):not([alt~="_gallery"])) > img {
         transition: filter 0.2s ease-in-out, box-shadow 0.1s ease-in;
         filter: grayscale(0%);
     }
 
-    .container a:has(> img:not(.icon):not([alt~="_gallery"])):hover > img {
+    .container a:has(> img:not(.icon):not([data-gallery]):not([alt~="_gallery"])):hover > img {
         filter:
             grayscale(100%)
             brightness(96%)
@@ -482,11 +719,12 @@ p[data-mm] {
 
     .container img[style*="--img-w"]:where(:not(.icon):not(.random-frame__img):not(#logoLight):not(#logoDark)) {
         width: min(calc(var(--img-w) * 1px), 100vw, calc(100vh * var(--img-w) / var(--img-h)));
+        width: min(calc(var(--img-w) * 1px), 100vw, calc(100dvh * var(--img-w) / var(--img-h)));
     }
 
-    /* Same 1.33rem gap as wider screens between photos sharing one <p> */
+    /* Same 0.83125rem gap as wider screens between photos sharing one <p> */
     .container p > img:not(.icon) {
-        margin-bottom: 1.33rem;
+        margin-bottom: 0.83125rem;
     }
 
     .container p > img:not(.icon):last-of-type {
@@ -527,7 +765,7 @@ p[data-mm] {
    (.exif-duo, below 1060px only) */
 .exif,
 .exif-duo {
-    font-size: 1.3rem;
+    font-size: 0.8125rem;
     font-weight: 600;
     font-family: "Berkeley Mono", "iA Writer Mono", ui-monospace, monospace;
     color: color-mix(in srgb, currentColor 67%, transparent);
@@ -579,7 +817,7 @@ p:hover > .exif { opacity: 1; }
    anchors its label in the photo's outer top corner, revealed by the cut. */
 .exif-pair,
 .container :where(div[style*="flex"]:has(> div > img)) {
-    margin-bottom: 1.33rem;
+    margin-bottom: 0.83125rem;
 }
 .exif-pair > div { position: relative; }
 .exif-pair-left  { right: calc(100% - 6.25em); text-align: right; }
@@ -627,7 +865,7 @@ html.darkmode .exif-duo { color: rgba(200, 190, 185, 0.38); }
     .exif.is-open,
     .exif-duo.is-open {
         block-size: auto;
-        padding-block: 1.33rem;
+        padding-block: 0.83125rem;
         visibility: visible;
     }
 
@@ -643,15 +881,15 @@ html.darkmode .exif-duo { color: rgba(200, 190, 185, 0.38); }
     }
 
     /* Pair rows show their EXIF in the shared duo, which opens flush under
-       them and carries the 2.5rem bottom margin whether closed or open */
+       them and carries the 1.5625rem bottom margin whether closed or open */
     .exif-pair .exif { display: none; }
     .exif-pair:has(+ .exif-duo--pair) { margin-bottom: 0; }
-    .exif-duo--pair { margin-bottom: 1.67rem; }
+    .exif-duo--pair { margin-bottom: 1.04375rem; }
 
     /* No gap between a photo and its panel. When more photos follow in the
-       same paragraph, the panel takes over the photo's 1.33rem gap. */
+       same paragraph, the panel takes over the photo's 0.83125rem gap. */
     .container p > img:not(.icon):has(+ .exif) { margin-bottom: 0; }
-    .container p > img + .exif:not(:last-child) { margin-bottom: 1.33rem; }
+    .container p > img + .exif:not(:last-child) { margin-bottom: 0.83125rem; }
 
     @media (hover: hover) {
         .container p > img:has(+ .exif),
@@ -757,11 +995,11 @@ html.darkmode .exif-duo { color: rgba(200, 190, 185, 0.38); }
 }
 
 @media (min-width: 1060px) {
-    /* 13.5rem clears a 4-line label down to ~3:2 pair photos and
+    /* 8.4375rem clears a 4-line label down to ~3:2 pair photos and
        ~3.5:1 xpan at this breakpoint */
     p[data-xpan]:has(> .exif-right):hover img,
     .exif-pair > div:has(> .exif):hover > img {
-        --exif-cut: 13.5rem;
+        --exif-cut: 8.4375rem;
     }
 
     /* Xpan label sits inside the cut, 6.25em in from the viewport edge */
@@ -798,7 +1036,7 @@ html.darkmode .exif-duo { color: rgba(200, 190, 185, 0.38); }
     .tategaki-content p:hover > .exif { opacity: 1; }
 
     .tategaki-content .exif-para:has(> .exif-right):hover img {
-        --exif-cut: 13.5rem;
+        --exif-cut: 8.4375rem;
     }
 }
 
@@ -838,7 +1076,7 @@ iframe[src*="embed.music.apple.com"] {
     .container .tweet-pair {
         display: flex;
         align-items: flex-start;
-        gap: 1rem;
+        gap: 0.625rem;
         width: min(120%, 100vw);
         position: relative;
         left: 50%;
@@ -929,7 +1167,9 @@ a:hover:not(.icon) > b,
 a:focus:not(.icon) > strong,
 a:focus:not(.icon) > b {
     background-position: inherit;
-    transition: all 0.2s ease-in;
+    transition:
+        background-position 0.2s ease-in,
+        border-radius 0.2s ease-in;
     border-radius: 2px;
 }
 
@@ -960,22 +1200,22 @@ html.darkmode a:not(.icon) ruby rt {
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 1.15rem 3.33rem;
-    margin-bottom: 4rem;
+    gap: 0.71875rem 2.08125rem;
+    margin-bottom: 2.5rem;
     line-height: 166%;
 }
 
 /* Post/page layouts render no logo row after #footer, so wherever nothing
    follows it in flow — no pheader (breadcrumb pages), or the pheader
    detached as the fixed right rail (>768px) — #footer ends the page. Give
-   it the same 5rem end space the .mb-2 logo row leaves on other layouts. */
+   it the same 3.125rem end space the .mb-2 logo row leaves on other layouts. */
 body:not(:has(#pheader)) #footer:last-child {
-    margin-bottom: 5rem;
+    margin-bottom: 3.125rem;
 }
 
 @media (min-width: 769px) {
     #footer:last-child {
-        margin-bottom: 5rem;
+        margin-bottom: 3.125rem;
     }
 }
 
@@ -988,12 +1228,34 @@ body:not(:has(#pheader)) #footer:last-child {
 /* Social icon row in the footer */
 .posisi {
     display: flex;
-    gap: 1.15rem 1rem;
-    will-change: transform;
+    gap: 0.71875rem 0.625rem;
 }
 
 a.footer-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 24px;
+    min-block-size: 24px;
     text-decoration: none;
+}
+
+a.footer-link::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+}
+
+@media (pointer: coarse) {
+    a.footer-link {
+        min-inline-size: 44px;
+        min-block-size: 44px;
+    }
+
+    a.footer-link::after {
+        inset: -10px;
+    }
 }
 
 a.footer-link:hover,
@@ -1003,13 +1265,13 @@ a.footer-link:focus {
 
 /* Lift-on-hover for SVG icons */
 .svg-hov {
-    transition: all 0.2s ease-in-out;
+    transition: transform 0.2s ease-in-out;
 }
 
 .svg-hov:hover,
 .svg-hov:focus {
     transform: translateY(-3px);
-    transition: all 0.2s ease-in-out;
+    transition: transform 0.2s ease-in-out;
 }
 
 /* Social icon brand colours */
@@ -1080,7 +1342,7 @@ html.darkmode #logoDark {
         width: auto;
         max-width: none;
         margin: 0;
-        padding: 0.56rem 0 0.56rem;
+        padding: 0.35rem 0 0.35rem;
         /* Vertical writing-mode rotates the Latin items 90° and flows them
            top→bottom as one line; replaced images (the logo) stay upright. */
         writing-mode: vertical-rl;
@@ -1089,7 +1351,7 @@ html.darkmode #logoDark {
         flex-wrap: nowrap;
         align-items: center;      /* centre items across the thin strip */
         justify-content: flex-start;   /* top-align items; logo pushed to bottom below */
-        gap: 3.33rem;
+        gap: 2.08125rem;
         line-height: 1.25;
         /* no panel */
         background: none;
@@ -1146,17 +1408,18 @@ html.darkmode #logoDark {
 
     /* Sub-groups flow along the same vertical line */
     #pheader.pheader > .row:not(.mb-2),
-    #pheader.pheader .nine.columns.nav {
+    #pheader.pheader .nine.columns.nav,
+    #pheader.pheader .nav-list {
         display: flex;
         flex-direction: row;      /* vertical main axis under vertical-rl */
         flex-wrap: nowrap;
         align-items: center;
-        gap: 3rem;
+        gap: 1.875rem;
     }
 
     /* The switch+title row (block B) uses a margin for its internal spacing
        instead of `gap`: under vertical-rl, a flex column-gap also renders once
-       BEFORE the first item here, adding a phantom 3rem lead above the switch.
+       BEFORE the first item here, adding a phantom 1.875rem lead above the switch.
        (The nav block doesn't exhibit it.) So zero the gap and put the switch↔
        title spacing on the title column via a physical margin-top. */
     #pheader.pheader > .row:not(.mb-2) {
@@ -1191,9 +1454,10 @@ html.darkmode #logoDark {
     #pheader.pheader > .row:not(.mb-2) > .two.columns { order: 1; }  /* switch */
     #pheader.pheader > .row:not(.mb-2) > .six.columns {
         order: 2;                 /* title */
-        margin-top: 3rem;         /* switch↔title spacing (replaces block B's gap) */
+        margin-top: 1.875rem;     /* switch↔title spacing (replaces block B's gap) */
     }
-    #pheader.pheader .six.columns h3 {
+    #pheader.pheader .six.columns h3,
+    #pheader.pheader .six.columns .site-title {
         margin: 0;
         white-space: nowrap;
     }
@@ -1213,7 +1477,7 @@ html.darkmode #logoDark {
     }
     #pheader.pheader #logoLight,
     #pheader.pheader #logoDark {
-        width: 3.33rem;   /* ~60px — this site's root font is ~10px, so 1rem ≈ 10px */
+        width: 2.08125rem;
         max-width: none;
         height: auto;
         aspect-ratio: 1 / 1;
@@ -1245,10 +1509,34 @@ html.darkmode #logoDark {
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: baseline;
-    gap: 0.4rem 2rem;
-    margin-top: 5rem;
-    margin-bottom: 1.2rem;
+    gap: 0.25rem 1.25rem;
+    margin-top: 3.125rem;
+    margin-bottom: 0.75rem;
     font-family: "Berkeley Mono", "HYQiHei-50S", FZYouHei_GBK, "IBM Plex Sans SC", "Source Han Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.depth-breadcrumb__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+}
+
+.depth-breadcrumb__list > li {
+    margin-bottom: 0;
+    display: inline-flex;
+    align-items: baseline;
+}
+
+.depth-breadcrumb__list > li + li::before {
+    content: ">";
+    content: ">" / "";
+    margin: 0 0.34375rem;
+    opacity: 0.67;
+    font-family: "Berkeley Mono", -apple-system, BlinkMacSystemFont, monospace;
+    font-weight: 600;
 }
 
 .depth-breadcrumb__next {
@@ -1261,7 +1549,7 @@ html.darkmode #logoDark {
    ============================================================ */
 
 .post-series p {
-    margin-bottom: 2.5rem;
+    margin-bottom: 1.5625rem;
 }
 
 .post-series__current {
@@ -1279,7 +1567,7 @@ html.darkmode #logoDark {
 }
 
 .depth-breadcrumb__sep {
-    margin: 0 0.55rem;
+    margin: 0 0.34375rem;
     opacity: 0.67;
     font-family: "Berkeley Mono", -apple-system, BlinkMacSystemFont, monospace;
     font-weight: 600;
@@ -1351,15 +1639,15 @@ details:not(.tategaki-content details) > summary + br {
 
 details:not(.tategaki-content details) > summary + :not(br),
 details:not(.tategaki-content details) > summary + br + * {
-    margin-top: 2.5rem;
+    margin-top: 1.5625rem;
 }
 
 details:not(.tategaki-content details) > audio:last-child {
     display: block;
 }
 
-details:not(.tategaki-content details) > :last-child:not(:has(img[alt~="_gallery"])) {
-    margin-bottom: 2.5rem;
+details:not(.tategaki-content details) > :last-child:not(:has(img[data-gallery], img[alt~="_gallery"])) {
+    margin-bottom: 1.5625rem;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1390,7 +1678,7 @@ details:not(.tategaki-content details) > :last-child:not(:has(img[alt~="_gallery
 @keyframes details-open {
     from {
         opacity: 0;
-        transform: translateY(-0.35rem);
+        transform: translateY(-0.21875rem);
     }
     to {
         opacity: 1;
@@ -1405,7 +1693,7 @@ details:not(.tategaki-content details) > :last-child:not(:has(img[alt~="_gallery
     }
     to {
         opacity: 0;
-        transform: translateY(-0.35rem);
+        transform: translateY(-0.21875rem);
     }
 }
 
@@ -1431,8 +1719,8 @@ details:not(.tategaki-content details) > :last-child:not(:has(img[alt~="_gallery
     hr:has(+ #giscus),
     .giscus,
     iframe.giscus-frame,
-    background,
     .mode,
+    .skip-link,
     .depth-breadcrumb__next,
     .post-series,
     .post-series-rule,
@@ -1503,7 +1791,7 @@ details:not(.tategaki-content details) > :last-child:not(:has(img[alt~="_gallery
         break-inside: avoid-page;
         page-break-inside: avoid;
     }
-    img:not([alt~="_gallery"]) {
+    img:not([data-gallery]):not([alt~="_gallery"]) {
         max-width: 87% !important;
         width: 87% !important;
         transform: none !important;
@@ -1514,7 +1802,7 @@ details:not(.tategaki-content details) > :last-child:not(:has(img[alt~="_gallery
         margin-right: auto !important;
     }
     /* Gallery paragraphs use `translate` (not `transform`), so must be reset separately */
-    .container p:has(img[alt~="_gallery"]) {
+    .container p:has(img[data-gallery], img[alt~="_gallery"]) {
         translate: none !important;
         left: auto !important;
         position: static !important;
@@ -1540,9 +1828,9 @@ details:not(.tategaki-content details) > :last-child:not(:has(img[alt~="_gallery
 
 .archive-year-group {
     display: flex;
-    gap: 1.87rem;
+    gap: 1.16875rem;
     align-items: flex-start; /* pin year label to top of the group */
-    margin-bottom: 2.5rem; /* same stacked spacing as .hcol-group */
+    margin-bottom: 1.5625rem; /* same stacked spacing as .hcol-group */
 }
 
 /* Vertical Japanese formal-numeral year label (弐零弐陸 style).
@@ -1568,7 +1856,7 @@ details:not(.tategaki-content details) > :last-child:not(:has(img[alt~="_gallery
 
 /* Spacing between entries within a year group */
 .archive-post-entry {
-    margin-bottom: 1.1rem;
+    margin-bottom: 0.6875rem;
 }
 
 .archive-post-entry:last-child {
@@ -1582,8 +1870,30 @@ details:not(.tategaki-content details) > :last-child:not(:has(img[alt~="_gallery
     font-family: "Berkeley Mono", -apple-system, BlinkMacSystemFont, sans-serif;
     font-weight: 600;
     color: color-mix(in srgb, currentColor 40%, transparent);
-    margin-bottom: 0.12rem;
+    margin-bottom: 0.075rem;
     line-height: 1.1;
+}
+
+@property --left-fade {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --right-fade {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@keyframes archive-fade-left {
+    0% { --left-fade: 0px; }
+    1%, 100% { --left-fade: 1vw; }
+}
+
+@keyframes archive-fade-right {
+    0%, 99% { --right-fade: 1vw; }
+    100% { --right-fade: 0px; }
 }
 
 /* ── Archive: landscape horizontal scroll columns ───────────────────────
@@ -1609,7 +1919,7 @@ details:not(.tategaki-content details) > :last-child:not(:has(img[alt~="_gallery
         overflow-x: auto;
         overflow-y: clip;
         align-items: flex-start; /* columns pin to top, not stretch to tallest */
-        gap: 3.3rem;
+        gap: 2.0625rem;
         /* Full-bleed: escape the centered .container */
         width: 100vw;
         margin-left: calc(50% - 50vw);
@@ -1617,19 +1927,38 @@ details:not(.tategaki-content details) > :last-child:not(:has(img[alt~="_gallery
            up with the text column. calc(50vw - 352px) is the container's
            content left offset (352 = (768 - 2*32) / 2); subtracting the
            label (2.33em, one vertical line at line-height 1) and the group
-           gap (1.87rem) moves the label out past that edge — the same hang
+           gap (1.16875rem) moves the label out past that edge — the same hang
            as .yoi-sorted-item in yoishigure.css. Falls back to the
            container's own 32px padding on narrow landscape screens. */
-        padding-left: max(32px, calc(50vw - 352px - 2.33em - 1.87rem));
+        padding-left: max(32px, calc(50vw - 352px - 2.33em - 1.16875rem));
         padding-right: 32px;
         box-sizing: border-box;
+        --left-fade: 0px;
+        --right-fade: 0px;
         mask-image: linear-gradient(
             to right,
             transparent 0,
-            black 1vw,
-            black calc(100% - 1vw),
+            black var(--left-fade),
+            black calc(100% - var(--right-fade)),
             transparent 100%
             );
+    }
+
+    .archive-scroll.fade-left {
+        --left-fade: 1vw;
+    }
+
+    .archive-scroll.fade-right {
+        --right-fade: 1vw;
+    }
+
+    @supports (animation-timeline: scroll()) {
+        .archive-scroll {
+            animation:
+                archive-fade-left 1s linear both,
+                archive-fade-right 1s linear both;
+            animation-timeline: scroll(self inline), scroll(self inline);
+        }
     }
 
     /* Remove the vertical gap used in the stacked layout — horizontal
@@ -1672,15 +2001,30 @@ details:not(.tategaki-content details) > :last-child:not(:has(img[alt~="_gallery
     transition: height 0.2s ease-in;
 }
 
+@supports (interpolate-size: allow-keywords) {
+    .yoi-inline-panel {
+        interpolate-size: allow-keywords;
+        height: auto;
+        block-size: 0;
+        transition:
+            block-size 0.2s ease-in,
+            height 0.2s ease-in;
+    }
+
+    .yoi-inline-panel.is-loaded {
+        block-size: auto;
+    }
+}
+
 .yoi-inline-panel__inner {
     box-sizing: border-box;
-    padding: 0; /* Reduced from 6.67rem for general posts */
+    padding: 0; /* Reduced from 4.16875rem for general posts */
 }
 
 /* Specific padding for Yoishigure when it's open */
 body.page-yoishigure .yoi-inline-panel__inner,
 body.page-yoishigure-sub .yoi-inline-panel__inner {
-    padding-top: 6.67rem;
+    padding-top: 4.16875rem;
 }
 
 .yoi-inline-panel__frame {
@@ -1720,7 +2064,7 @@ html.darkmode .yoi-inline-panel {
 
 .random-frame {
     /* No top margin: what precedes it (the header's <hr> on /random, the
-       h3 on 404) already supplies the standard 2.5rem, and the header's
+       h3 on 404) already supplies the standard 1.5625rem, and the header's
        floated column keeps that margin from collapsing with this one. */
     margin-block: 0 16px;
     text-align: center; /* centers the inline <img> inside the block-level <a> */
@@ -1729,8 +2073,57 @@ html.darkmode .yoi-inline-panel {
 .random-frame__img {
     max-width: 100vw;
     max-height: 100vh;
+    max-height: 100dvh;
     position: relative;
     left: 50%;
     transform: translateX(-50%)
+}
+
+/* ============================================================
+   REDUCED MOTION (MWG-MOT-01)
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+        transition: none;
+    }
+
+    body,
+    a:not(.icon),
+    a:not(.icon) > strong,
+    a:not(.icon) > b,
+    img,
+    .container a:has(> img:not(.icon):not([data-gallery]):not([alt~="_gallery"])) > img,
+    .exif,
+    .exif-para img,
+    .exif-pair img,
+    p[data-xpan] img,
+    .svg-hov,
+    #logoLight,
+    #logoDark,
+    #pheader.pheader,
+    #pheader.pheader .nine.columns.nav a:not(.icon),
+    .yoi-inline-panel,
+    .yoi-inline-panel__frame {
+        transition: none;
+    }
+
+    .trans,
+    #pheader,
+    .tategaki-content details[open] > :not(summary),
+    .tategaki-content details.is-closing > :not(summary) {
+        animation: none;
+    }
+
+    .svg-hov:hover,
+    .svg-hov:focus {
+        transform: none;
+    }
+
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation: none !important;
+    }
 }
 

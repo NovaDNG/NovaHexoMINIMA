@@ -1,4 +1,4 @@
-center {
+.text-center {
     font-family:
         garamond-premier-pro,
         eb-garamond,
@@ -13,7 +13,7 @@ center {
         -apple-system,
         BlinkMacSystemFont,
         serif;
-    font-size: 1.56rem;
+    font-size: 0.975rem;
     font-feature-settings: 
         "liga",
         "dlig",
@@ -52,7 +52,7 @@ blockquote {
 blockquote footer {
     font-family: "Berkeley Mono", "IBM Plex Mono";
     font-variant: tabular-nums;
-    font-size: 16px;
+    font-size: 1rem;
     padding-bottom: 10px;
     margin-top: -10px;
 }

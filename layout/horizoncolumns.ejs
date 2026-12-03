@@ -121,7 +121,7 @@ if (archiveChunks.length > 0) {
 }
 %>
 
-<h2 class="mt-3"><%- page.title %></h2>
+<h1 class="mt-3 page-title"><%- page.title %></h1>
 
 <%- restoreDetails(preamble) %>
 
@@ -130,7 +130,7 @@ if (archiveChunks.length > 0) {
 <% columns.forEach(function(col) { %>
   <% if (col.type === 'labeled') { %>
   <div class="hcol-group">
-    <div class="hcol-label"><%- col.label %></div>
+    <h2 class="hcol-label"><%- col.label %></h2>
     <div class="hcol-body<%= col.doubleEmbed ? ' hcol-body--double' : '' %>"><%- col.body %></div>
   </div>
   <% } else if (col.type === 'bare') { %>
@@ -138,13 +138,13 @@ if (archiveChunks.length > 0) {
     <div class="hcol-body<%= col.doubleEmbed ? ' hcol-body--double' : '' %>"><%- col.body %></div>
   </div>
   <% } else if (col.type === 'archive-toggle') { %>
-  <div class="hcol-group hcol-archive-toggle" role="button" tabindex="0" aria-expanded="false">
-    <div class="hcol-label">ARCHIVE</div>
-  </div>
+  <button type="button" class="hcol-group hcol-archive-toggle" aria-expanded="false">
+    <span class="hcol-label">ARCHIVE</span>
+  </button>
   <% } else if (col.type === 'archived' || col.type === 'archived-bare') { %>
   <div class="hcol-group<%= col.type === 'archived-bare' ? ' hcol-group--bare' : '' %> hcol-group--archived">
     <% if (col.type === 'archived') { %>
-    <div class="hcol-label"><%- col.label %></div>
+    <h2 class="hcol-label"><%- col.label %></h2>
     <% } %>
     <div class="hcol-body<%= col.doubleEmbed ? ' hcol-body--double' : '' %>"><%- col.body %></div>
   </div>

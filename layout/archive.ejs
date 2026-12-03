@@ -23,7 +23,7 @@ var allPosts = site.posts.sort('date', 'desc').toArray();
 var currentYear = null;
 %>
 
-<h3 class="mt-0">All Posts</h3>
+<h1 class="mt-0 section-title">All Posts</h1>
 
 <%# .archive-scroll: on landscape screens this becomes a horizontal flex
     container spanning full viewport width. On portrait it is unstyled,
@@ -46,15 +46,13 @@ var currentYear = null;
 
     <%# Flex row: vertical year label (left) + post list (right) %>
     <div class="archive-year-group">
-      <%# aria-label exposes the numeric year to screen readers because
-          the rendered text is kanji numerals, not ASCII digits. %>
-      <div class="archive-year-label" aria-label="<%= postYear %>"><%- toFormalYear(postYear) %></div>
+      <div class="archive-year-label"><%- toFormalYear(postYear) %></div>
       <div class="archive-post-list">
   <% } %>
 
     <%# Post entry: MM-DD date stacked above the linked title %>
     <div class="archive-post-entry">
-      <div class="archive-post-date"><%- date(post.date, 'MM-DD') %></div>
+      <div class="archive-post-date"><time datetime="<%= date_xml(post.date) %>"><%- date(post.date, 'MM-DD') %></time></div>
       <a href="<%- url_for(post.path) %>">
         <% if (!post.title) { %>no title<% } else { %><%- post.title %><% } %>
       </a>

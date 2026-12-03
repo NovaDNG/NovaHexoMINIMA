@@ -56,6 +56,10 @@
       closeAll(null);
     });
 
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') closeAll(null);
+    });
+
     mq.addEventListener('change', function () { closeAll(null); });
   })();
 </script>

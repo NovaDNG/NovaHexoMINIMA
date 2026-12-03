@@ -3,17 +3,22 @@
     var media = window.matchMedia('(prefers-color-scheme: dark)');
 
     function syncThemeControls(isDark) {
-      var darkBtns = document.querySelectorAll('[data-theme-role="dark"]');
-      var lightBtns = document.querySelectorAll('[data-theme-role="light"]');
-      if (!darkBtns.length && !lightBtns.length) return;
-
-      if (isDark) {
-        lightBtns.forEach(function (el) { el.classList.remove('hidden'); });
-        darkBtns.forEach(function (el) { el.classList.add('hidden'); });
-      } else {
-        lightBtns.forEach(function (el) { el.classList.add('hidden'); });
-        darkBtns.forEach(function (el) { el.classList.remove('hidden'); });
+      var darkBtns = document.querySelectorAll('[data-theme-toggle="dark"], [data-theme-role="dark"]');
+      var lightBtns = document.querySelectorAll('[data-theme-toggle="light"], [data-theme-role="light"]');
+      if (darkBtns.length || lightBtns.length) {
+        if (isDark) {
+          lightBtns.forEach(function (el) { el.classList.remove('hidden'); });
+          darkBtns.forEach(function (el) { el.classList.add('hidden'); });
+        } else {
+          lightBtns.forEach(function (el) { el.classList.add('hidden'); });
+          darkBtns.forEach(function (el) { el.classList.remove('hidden'); });
+        }
       }
+
+      var logoLight = document.getElementById('logoLight');
+      var logoDark = document.getElementById('logoDark');
+      if (logoLight) logoLight.setAttribute('aria-hidden', isDark ? 'true' : 'false');
+      if (logoDark) logoDark.setAttribute('aria-hidden', isDark ? 'false' : 'true');
     }
 
     function syncAppleMusicEmbeds(isDark) {
@@ -45,6 +50,20 @@
       localStorage.setItem('preferredTheme', isDark ? 'dark' : 'light');
       applyTheme(isDark);
     };
+
+    document.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('[data-theme-toggle]') : null;
+      if (!btn) return;
+      var mode = btn.getAttribute('data-theme-toggle');
+      if (mode !== 'dark' && mode !== 'light') return;
+      var container = btn.closest('.mode, .yoi-float-nav__theme');
+      var hadFocus = document.activeElement === btn;
+      window.setDarkMode(mode === 'dark');
+      if (hadFocus && container && btn.classList.contains('hidden')) {
+        var nextBtn = container.querySelector('[data-theme-toggle]:not(.hidden), [data-theme-role]:not(.hidden)');
+        if (nextBtn) nextBtn.focus();
+      }
+    });
 
     applyTheme(preferredIsDark());
 

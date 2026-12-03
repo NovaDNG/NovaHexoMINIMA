@@ -4,7 +4,7 @@
   renderedContent = render_honoruka_page(renderedContent, page);
 %>
 
-<h2 class="mt-3"><%- page.title %></h2>
+<h1 class="mt-3 page-title"><%- page.title %></h1>
 
 <%- partial('partial/tategaki_content', { content: renderedContent, useTategaki: useTategaki }) %>
 <%- partial('partial/path_breadcrumb') %>

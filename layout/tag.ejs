@@ -9,14 +9,14 @@
     }
 %>
 <% if(title) { %>
-   <h3 class="mt-0">Posts Related to — <%- title %></h3>
+   <h1 class="mt-0 section-title">Posts Related to — <%- title %></h1>
 <% } %>
 <% page.posts.each(function(item){ %>
 
   <article>
     <div class="row">
       <div class="three columns left lit">
-        <p><%- full_date(item.date, 'll') %></p>
+        <p><time datetime="<%= date_xml(item.date) %>"><%- full_date(item.date, 'll') %></time></p>
       </div>
       <div class="nine columns left mb-3">
         <a href="<%- url_for(item.path) %>">

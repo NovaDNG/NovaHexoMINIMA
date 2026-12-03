@@ -7,16 +7,33 @@
         var scroll = toggle.closest('.hcol-scroll');
         var open = scroll.classList.toggle('archive-open');
         toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        updateEdgeFadeState();
       }
       toggle.addEventListener('click', doToggle);
-      toggle.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doToggle(); }
-      });
     }
 
     // Wheel → horizontal scroll momentum
     var portraitQuery = window.matchMedia('(orientation: portrait)');
     var hcolScroll = document.querySelector('.hcol-scroll');
+    function updateEdgeFadeState() {
+      if (!hcolScroll) return;
+      if (portraitQuery.matches) {
+        hcolScroll.classList.remove('fade-left', 'fade-right');
+        return;
+      }
+      var maxScrollLeft = hcolScroll.scrollWidth - hcolScroll.clientWidth;
+      if (maxScrollLeft <= 1) {
+        hcolScroll.classList.remove('fade-left', 'fade-right');
+        return;
+      }
+      hcolScroll.classList.toggle('fade-left', hcolScroll.scrollLeft > 1);
+      hcolScroll.classList.toggle('fade-right', hcolScroll.scrollLeft < maxScrollLeft - 1);
+    }
+    if (hcolScroll) {
+      hcolScroll.addEventListener('scroll', updateEdgeFadeState, { passive: true });
+      window.addEventListener('resize', updateEdgeFadeState);
+      updateEdgeFadeState();
+    }
     if (hcolScroll && window.createMomentumScroller) {
       var addVelocity = window.createMomentumScroller(hcolScroll);
       hcolScroll.addEventListener('wheel', function (event) {

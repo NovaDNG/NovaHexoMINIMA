@@ -10,15 +10,28 @@
     // Fallback for embed iframe context where scroll_momentum.ejs is not loaded.
     if (!window.createMomentumScroller) {
       window.createMomentumScroller = function (el) {
-        var velocity = 0, animating = false, FRICTION = 0.88, MIN_VELOCITY = 0.5;
-        function tick() {
-          if (Math.abs(velocity) < MIN_VELOCITY) { velocity = 0; animating = false; return; }
+        var velocity = 0, animating = false, lastTime = 0, FRICTION = 0.88, MIN_VELOCITY = 0.5;
+        var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+        function tick(ts) {
+          if (reducedMotion && reducedMotion.matches) { velocity = 0; animating = false; lastTime = 0; return; }
+          var dt = lastTime ? Math.max(0, ts - lastTime) : 16.667;
+          lastTime = ts;
+          var step = Math.min(dt, 64) / 16.667;
+          if (Math.abs(velocity) < MIN_VELOCITY) { velocity = 0; animating = false; lastTime = 0; return; }
           var max = el.scrollWidth - el.clientWidth;
-          el.scrollLeft = Math.max(0, Math.min(max, el.scrollLeft + velocity));
-          velocity *= FRICTION;
+          el.scrollLeft = Math.max(0, Math.min(max, el.scrollLeft + velocity * step));
+          velocity *= Math.pow(FRICTION, step);
           requestAnimationFrame(tick);
         }
-        return function (delta) { velocity += delta; if (!animating) { animating = true; requestAnimationFrame(tick); } };
+        return function (delta) {
+          if (reducedMotion && reducedMotion.matches) {
+            var max = el.scrollWidth - el.clientWidth;
+            el.scrollLeft = Math.max(0, Math.min(max, el.scrollLeft + delta));
+            return;
+          }
+          velocity += delta;
+          if (!animating) { animating = true; lastTime = 0; requestAnimationFrame(tick); }
+        };
       };
     }
 
@@ -35,8 +48,20 @@
       var DETAILS_ANIM_MS = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--details-anim-ms')) || 200;
       var viewportRevealed = false;
 
-      // Stub: edge-fade UI not yet implemented. Prevents ReferenceError crash.
-      function updateEdgeFadeState() { /* TODO: implement fade overlays at scroll edges */ }
+      // Toggle .fade-left / .fade-right edge-fade classes for browsers without scroll-driven masks.
+      function updateEdgeFadeState() {
+        if (mobileQuery.matches) {
+          el.classList.remove('fade-left', 'fade-right');
+          return;
+        }
+        var maxScrollLeft = el.scrollWidth - el.clientWidth;
+        if (maxScrollLeft <= 1) {
+          el.classList.remove('fade-left', 'fade-right');
+          return;
+        }
+        el.classList.toggle('fade-left', el.scrollLeft > 1);
+        el.classList.toggle('fade-right', el.scrollLeft < maxScrollLeft - 1);
+      }
 
       // Keep desktop viewport hidden until first height/start alignment is stable.
       el.classList.add('tategaki--booting');
@@ -91,9 +116,13 @@
       // Set scrollLeft while suppressing "user interacted" detection.
       var programmaticScrollRaf = 0;
       function setProgrammaticScrollLeft(next) {
-        if (el.scrollLeft === next) return;
+        if (el.scrollLeft === next) {
+          updateEdgeFadeState();
+          return;
+        }
         isProgrammaticScroll = true;
         el.scrollLeft = next;
+        updateEdgeFadeState();
         if (programmaticScrollRaf) cancelAnimationFrame(programmaticScrollRaf);
         programmaticScrollRaf = requestAnimationFrame(function () {
           programmaticScrollRaf = requestAnimationFrame(function () {
@@ -331,6 +360,7 @@
         if (hashTarget) openAncestorDetails(hashTarget);
         computeAndApplyDynamicHeight();
         alignToInitialPosition();
+        updateEdgeFadeState();
         revealViewport();
       }
 

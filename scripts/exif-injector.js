@@ -10,7 +10,7 @@ function formatShutterSpeed(raw) {
   const str = String(raw);
   if (str.includes('/')) {
     const [num, den] = str.split('/');
-    return `<sup>${num}</sup><sub>${den}</sub>s`;
+    return `<span aria-hidden="true"><sup>${num}</sup><sub>${den}</sub>s</span><span class="visually-hidden">${num}/${den}s</span>`;
   }
   return `${str}s`;
 }
@@ -39,6 +39,62 @@ function getExifClass(alt) {
   const suffix = decoded.slice(idx);
   if (suffix.includes('<') && !suffix.includes('>')) return 'exif-gallery-left';
   return 'exif-gallery-right';
+}
+
+function stripLayoutTokensFromAlt(rawAlt, stripPageTokens = false) {
+  let text = rawAlt;
+  let strippedAny = false;
+
+  if (stripPageTokens) {
+    const before = text;
+    text = text.replace(/\s*\b(?:_mm|_mt|_xpan|_noxpan)\b\s*/g, ' ');
+    if (text !== before) strippedAny = true;
+  }
+
+  const hasGallery = /\b_gallery\b/.test(text);
+  if (hasGallery) {
+    text = text.replace(/\s*\b_gallery\b\s*/g, ' ');
+    strippedAny = true;
+  }
+
+  let align = null;
+  const trimmed = text.replace(/\s+$/, '');
+  const alignMatch = trimmed.match(/(?:><|&gt;&lt;|>|&gt;|<|&lt;)$/);
+  if (alignMatch) {
+    const tok = alignMatch[0];
+    if (tok === '><' || tok === '&gt;&lt;') align = 'center';
+    else if (tok === '>' || tok === '&gt;') align = 'right';
+    else align = 'left';
+    text = trimmed.slice(0, -tok.length);
+    strippedAny = true;
+  }
+
+  return {
+    alt: strippedAny ? text.trim().replace(/\s{2,}/g, ' ') : rawAlt,
+    hasGallery,
+    align,
+    changed: strippedAny,
+  };
+}
+
+function applyAltTokens(imgTag, stripPageTokens = false) {
+  const altMatch = imgTag.match(/\balt="([^"]*)"/);
+  if (!altMatch) return imgTag;
+  const { alt: cleanedAlt, hasGallery, align, changed } = stripLayoutTokensFromAlt(altMatch[1], stripPageTokens);
+  if (!changed) return imgTag;
+
+  let out = imgTag.replace(/\balt="[^"]*"/, `alt="${cleanedAlt}"`);
+  const extraAttrs = [];
+  if (hasGallery && !/\bdata-gallery\b/.test(out)) {
+    extraAttrs.push('data-gallery=""');
+  }
+  if (align && !/\bdata-align=/.test(out)) {
+    extraAttrs.push(`data-align="${align}"`);
+  }
+  if (extraAttrs.length) {
+    out = out.replace(/(\s*\/?>)$/, ` ${extraAttrs.join(' ')}$1`);
+  }
+  return out;
 }
 
 function getAttr(attrs, name) {
@@ -70,7 +126,7 @@ function exifFor(imgAttrs, exifMap) {
 // The first and last photos get a label for their outer top corner
 // (exif-pair-left / exif-pair-right, placed inside the photo's wrapper div so
 // it can anchor them); the row gets class "exif-pair" for CSS.
-const IMG_ATTRS = '((?:\\s+[\\w-]+(?:="[^"]*")?)*)';
+const IMG_ATTRS = '((?:\\s+[\\w-]+(?:=(?:"[^"]*"|\'[^\']*\'|[^\\s"\'=<>`]+))?)*)';
 const PAIR_ITEM = `<div\\b([^>]*)>\\s*(<img\\b${IMG_ATTRS}\\s*\\/?>)\\s*<\\/div>`;
 const PAIR_RE = new RegExp(`<div\\b([^>]*)>((?:\\s*${PAIR_ITEM}){2,})\\s*<\\/div>`, 'g');
 const PAIR_ITEM_RE = new RegExp(PAIR_ITEM, 'g');
@@ -118,11 +174,11 @@ function processPairs(html, exifMap) {
 // after the paragraph holding the pair's last photo. Reads EXIF from the
 // labels the paragraph pass already placed after each photo.
 const PARA_RE = /<p\b([^>]*)>([\s\S]*?)<\/p>/g;
-const PHOTO_RE = /<img((?:\s+[\w-]+(?:="[^"]*")?)*)\s*\/?>(?:\s*<\/a>)?(?:<small class="exif [^"]*">([\s\S]*?)<\/small>)?/g;
+const PHOTO_RE = /<img((?:\s+[\w-]+(?:=(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*\/?>(?:\s*<\/a>)?(?:<small class="exif [^"]*">([\s\S]*?)<\/small>)?/g;
 
 function processGalleryRuns(html) {
   const paras = [...html.matchAll(PARA_RE)];
-  const isGallery = m => /\balt="[^"]*\b_gallery\b/.test(m[2]);
+  const isGallery = m => /\bdata-gallery(?:=""|\b)|\balt="[^"]*\b_gallery\b/.test(m[2]);
   const marked = new Set();
   const duoAfter = new Map();
 
@@ -135,7 +191,10 @@ function processGalleryRuns(html) {
     const photos = [];
     for (let k = i; k < j; k++) {
       for (const [, imgAttrs, exif] of paras[k][2].matchAll(PHOTO_RE)) {
-        const side = getExifClass(getAttr(imgAttrs, 'alt')) === 'exif-gallery-left' ? 'left' : 'right';
+        const dataAlign = getAttr(imgAttrs, 'data-align');
+        const side = dataAlign
+          ? (dataAlign === 'left' ? 'left' : 'right')
+          : (getExifClass(getAttr(imgAttrs, 'alt')) === 'exif-gallery-left' ? 'left' : 'right');
         photos.push({ para: k, side, exif: exif || null });
       }
     }
@@ -183,11 +242,12 @@ function isAutoXpanDims(d) {
 
 function processHtml(html, exifMap, dimsMap = {}) {
   html = processPairs(html, exifMap);
-  return processGalleryRuns(html.replace(/<p([^>]*)>([\s\S]*?)<\/p>/g, (match, pAttrs, content) => {
+  const afterParagraphs = processGalleryRuns(html.replace(/<p([^>]*)>([\s\S]*?)<\/p>/g, (match, pAttrs, content) => {
     if (!content.includes('<img')) return match;
     if (!isImageOnlyParagraph(content)) return match;
 
-    const isGallery = content.includes('_gallery');
+    const isGallery = /\balt="[^"]*\b_gallery\b/.test(content) || /\bdata-gallery\b/.test(content);
+    const hasAlign = /\balt="[^"]*(?:><|&gt;&lt;|>|&gt;|<|&lt;)\s*"/.test(content);
     // Detect layout markers in any alt attribute before stripping them.
     const hasMm         = /\balt="[^"]*\b_mm\b/.test(content);
     const hasMt         = /\balt="[^"]*\b_mt\b/.test(content);
@@ -200,30 +260,31 @@ function processHtml(html, exifMap, dimsMap = {}) {
     // Each label goes right after its own photo (after the </a> when the photo
     // is a link), so below 1060px it can open as a panel directly under it.
     // The regex handles attribute values containing '>' (e.g. data-exif="...<br>...").
-    const imgRegex = /(<img((?:\s+[\w-]+(?:="[^"]*")?)*)\s*\/?>)(\s*<\/a>)?/g;
+    const imgRegex = /(<img((?:\s+[\w-]+(?:=(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*\/?>)(\s*<\/a>)?/g;
     const withLabels = content.replace(imgRegex, (imgMatch, imgTag, imgAttrs, closeLink = '') => {
       const alt = getAttr(imgAttrs, 'alt');
       const clsAttr = getAttr(imgAttrs, 'class');
       const isIcon = alt.includes('icon') || /\bicon\b/.test(clsAttr);
       if (!isIcon) {
         contentImgCount++;
-        const isFloatAligned = /(?:<|>|&lt;|&gt;)\s*$/.test(alt);
+        const isFloatAligned = /(?:<|>|&lt;|&gt;)\s*$/.test(alt) || /\bdata-align=/.test(imgAttrs);
         if (isFloatAligned || !isAutoXpanDims(dimsMap[getAttr(imgAttrs, 'src')])) {
           allAutoXpan = false;
         }
       }
+      const cleanedImgTag = applyAltTokens(imgTag, true);
       const exifHTML = exifFor(imgAttrs, exifMap);
-      if (!exifHTML) return imgMatch;
+      if (!exifHTML) return `${cleanedImgTag}${closeLink}`;
       labelled++;
       const cls = getExifClass(alt);
-      return `${imgTag}${closeLink}<small class="exif ${cls}">${exifHTML}</small>`;
+      return `${cleanedImgTag}${closeLink}<small class="exif ${cls}">${exifHTML}</small>`;
     });
 
     const hasAutoXpan = contentImgCount > 0 && allAutoXpan;
     const hasXpan = !isGallery && !hasNoXpan && (hasManualXpan || hasAutoXpan);
 
     // Skip paragraphs with no EXIF and no layout markers.
-    if (labelled === 0 && !hasMm && !hasMt && !hasXpan && !hasManualXpan && !hasNoXpan) return match;
+    if (labelled === 0 && !hasMm && !hasMt && !hasXpan && !hasManualXpan && !hasNoXpan && !isGallery && !hasAlign) return match;
 
     // Add exif-para class to non-gallery paragraphs for position:relative
     let newPAttrs = pAttrs;
@@ -241,14 +302,12 @@ function processHtml(html, exifMap, dimsMap = {}) {
     if (hasMt)   newPAttrs = (newPAttrs + ' data-mt').trimStart();
     if (hasXpan) newPAttrs = (newPAttrs + ' data-xpan').trimStart();
 
-    // Strip markers from alt text (accessibility + clean HTML output).
-    const cleanedContent = withLabels
-      .replace(/(\balt="[^"]*?)\s*\b_mm\b\s*/g, '$1')
-      .replace(/(\balt="[^"]*?)\s*\b_mt\b\s*/g, '$1')
-      .replace(/(\balt="[^"]*?)\s*\b_xpan\b\s*/g, '$1')
-      .replace(/(\balt="[^"]*?)\s*\b_noxpan\b\s*/g, '$1');
-    return `<p${newPAttrs ? ' ' + newPAttrs.trim() : ''}>${cleanedContent}</p>`;
+    return `<p${newPAttrs ? ' ' + newPAttrs.trim() : ''}>${withLabels}</p>`;
   }));
+
+  // Also strip _gallery / alignment tokens from standalone <img> tags outside image-only <p>s.
+  const standaloneImgRegex = /<img((?:\s+[\w-]+(?:=(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*\/?>/g;
+  return afterParagraphs.replace(standaloneImgRegex, (imgTag) => applyAltTokens(imgTag, false));
 }
 
 module.exports = {
@@ -266,6 +325,7 @@ module.exports = {
   processGalleryRuns,
   isImageOnlyParagraph,
   getAttr,
+  stripLayoutTokensFromAlt,
 };
 
 // ── Hexo filter (only loaded when running inside Hexo) ────────────────────

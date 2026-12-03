@@ -2,6 +2,25 @@
   (function () {
     var portraitQuery = window.matchMedia('(orientation: portrait)');
     var archiveScroll = document.querySelector('.archive-scroll');
+    function updateEdgeFadeState() {
+      if (!archiveScroll) return;
+      if (portraitQuery.matches) {
+        archiveScroll.classList.remove('fade-left', 'fade-right');
+        return;
+      }
+      var maxScrollLeft = archiveScroll.scrollWidth - archiveScroll.clientWidth;
+      if (maxScrollLeft <= 1) {
+        archiveScroll.classList.remove('fade-left', 'fade-right');
+        return;
+      }
+      archiveScroll.classList.toggle('fade-left', archiveScroll.scrollLeft > 1);
+      archiveScroll.classList.toggle('fade-right', archiveScroll.scrollLeft < maxScrollLeft - 1);
+    }
+    if (archiveScroll) {
+      archiveScroll.addEventListener('scroll', updateEdgeFadeState, { passive: true });
+      window.addEventListener('resize', updateEdgeFadeState);
+      updateEdgeFadeState();
+    }
     if (archiveScroll && window.createMomentumScroller) {
       var addVelocity = window.createMomentumScroller(archiveScroll);
       archiveScroll.addEventListener('wheel', function (event) {

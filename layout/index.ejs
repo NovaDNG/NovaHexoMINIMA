@@ -2,12 +2,12 @@
   <div class="column">
     <!-- Main information, edit it on theme/_config.yml -->
     <p class="owner"><%= theme.owner %></p>
-    <p><%= theme.info %></p>
-    <p><%= theme.desc %></p>
+    <p lang="de" title="Disciple of the Black Art." style="font-family: 'Garamond-Premier-Pro', serif; font-style: italic; font-size: 115%; font-feature-settings: 'liga', 'calt', 'dlig', 'swsh';"><%= theme.info %></p>
+    <p lang="de" title="God bless the Art." style="font-family: 'Garamond-Premier-Pro', serif; font-style: italic; font-size: 115%; font-feature-settings: 'liga', 'calt', 'dlig', 'swsh';"><%= theme.desc %></p>
   </div>
 </div>
 
-<h3 class="mt-1">Recent Posts</h3>
+<h1 class="mt-1 section-title">Recent Posts</h1>
 
 <% site.posts.sort('date', 'desc').limit(theme.max_post).forEach(function(post){ %>
 <div class="row">
@@ -19,12 +19,12 @@
         <%- post.title %>
       <% } %>
     </a>
-    <p class="bottom"><small><%- full_date(post.date, 'll') %></small></p>
+    <p class="bottom"><small><time datetime="<%= date_xml(post.date) %>"><%- full_date(post.date, 'll') %></time></small></p>
   </div>
 </div>
 <% }) %>
 
-<h4 class="mb-2 mt-1"> <a href="<%= config.root %>archives">All Posts</a></h4>
+<h2 class="mb-2 mt-1 all-posts-heading"> <a href="<%= config.root %>archives">All Posts</a></h2>
 <!--
 <h3 class="mt-1">Tags</h3>
   <% var tags = site.tags.toArray().sort(function(a, b){ return b.length - a.length || a.name.localeCompare(b.name); }); %>

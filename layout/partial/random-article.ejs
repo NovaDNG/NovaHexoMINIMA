@@ -1,7 +1,7 @@
 <div class="row">
   <div class="twelve columns left mb-3">
     <a class="post-title" id="random-article-link" href=""></a>
-    <p class="bottom"><small id="random-article-date"></small></p>
+    <p class="bottom"><small><time id="random-article-date"></time></small></p>
   </div>
 </div>
 <script>
@@ -16,9 +16,13 @@
     link.textContent = pick.title || '—';
   }
   if (dateEl && pick.date) {
-    dateEl.textContent = new Date(pick.date).toLocaleDateString('en-US', {
-      month: 'long', day: 'numeric', year: 'numeric'
-    });
+    var d = new Date(pick.date);
+    if (!isNaN(d.getTime())) {
+      dateEl.setAttribute('datetime', d.toISOString());
+      dateEl.textContent = d.toLocaleDateString('en-US', {
+        month: 'long', day: 'numeric', year: 'numeric'
+      });
+    }
   }
 })();
 </script>

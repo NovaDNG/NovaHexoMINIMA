@@ -1,3 +1,7 @@
+<%
+  var _postLang = String(page.lang || 'en').trim();
+  if (_postLang.toLowerCase() === 'jp') _postLang = 'ja';
+%>
 <script>
   (function () {
     // ========================================================================
@@ -17,6 +21,7 @@
     const EMBED_FIT_DELAYS_AFTER_REVEAL = [120, 320, 680, 1200];
     const ANIM_SAFETY_MS = 280;
     const INSERT_BLOCK_SELECTOR = 'p, li, blockquote, h3, h4, summary, center';
+    const supportsInterpolateSize = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('interpolate-size', 'allow-keywords');
 
     // Module state
     let openPanel = null;
@@ -80,7 +85,7 @@
 })();`;
 
       return `<!DOCTYPE html>
-<html lang="en">
+<html lang="<%= _postLang %>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -138,7 +143,7 @@ ${cssLinks}
     background-color: rgba(148, 148, 149, 0.08);
   }
   .yoi-embed-content > :first-child {
-    margin-top: 1.5rem !important;
+    margin-top: 0.9375rem !important;
   }
   html.darkmode { color: rgb(151, 154, 156); }
   html.darkmode a:not(.icon) { color: rgb(151, 154, 156); }
@@ -153,7 +158,7 @@ ${cssLinks}
         <div class="yoi-embed-content">
           ${contentHtml}
         </div>
-        <p><strong><a href="${escapeHtml(url)}" target="_blank">CONTINUE READING${title ? ` ${escapeHtml(title)}` : ''}</a></strong></p>
+        <p><strong><a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">CONTINUE READING${title ? ` ${escapeHtml(title)}` : ''}</a></strong></p>
       </div>
     </div>
   </div>
@@ -170,7 +175,7 @@ ${cssLinks}
         .then(r => { if (!r.ok) throw new Error('fetch failed'); return r.text(); })
         .then(html => {
           const doc = new DOMParser().parseFromString(html, 'text/html');
-          const title = doc.querySelector('h2.mt-3')?.innerText || doc.title;
+          const title = doc.querySelector('h1.mt-3, h2.mt-3')?.innerText || doc.title;
           const article = doc.querySelector('.trans') || doc.body;
           
           let startNode = null;
@@ -202,7 +207,7 @@ ${cssLinks}
           }
           
           if (!startNode) {
-            startNode = doc.querySelector('h2.mt-3');
+            startNode = doc.querySelector('h1.mt-3, h2.mt-3');
           }
           
           const endNode = doc.querySelector('.post-meta');
@@ -231,7 +236,8 @@ ${cssLinks}
           
           return {
             contentHtml: contentNodes.join(''),
-            title: title
+            title: title,
+            lang: doc.documentElement ? doc.documentElement.getAttribute('lang') : ''
           };
         });
       prefetchCache.set(cacheKey, promise);
@@ -245,7 +251,7 @@ ${cssLinks}
       if (!measured) return;
       const maxHeight = Math.floor(window.innerHeight * 0.86);
       frame.style.height = Math.min(maxHeight, Math.max(PRESET_HEIGHT_FLOOR, measured + 2)) + 'px';
-      if (panel.dataset.heightLocked === 'true') {
+      if (!supportsInterpolateSize && panel.dataset.heightLocked === 'true') {
         panel.style.height = panel.scrollHeight + 'px';
       }
     }
@@ -275,12 +281,16 @@ ${cssLinks}
     }
 
     function collapseAndRemove(panel, link) {
-      const startH = panel.getBoundingClientRect().height;
-      panel.style.height = startH + 'px';
-      void panel.offsetHeight;
-      panel.style.height = '0';
+      if (supportsInterpolateSize) {
+        panel.classList.remove('is-loaded');
+      } else {
+        const startH = panel.getBoundingClientRect().height;
+        panel.style.height = startH + 'px';
+        void panel.offsetHeight;
+        panel.style.height = '0';
+      }
       if (link) link.classList.remove('yoi-inline-panel-open-link');
-      const activeBlock = link.closest('.yoi-inline-panel-active-block');
+      const activeBlock = link && link.closest('.yoi-inline-panel-active-block');
       if (activeBlock) activeBlock.classList.remove('yoi-inline-panel-active-block');
       const followingSibling = panel.nextElementSibling;
       if (followingSibling) followingSibling.classList.remove('yoi-inline-panel-following');
@@ -291,7 +301,7 @@ ${cssLinks}
         panel.remove();
       };
       panel.addEventListener('transitionend', e => {
-        if (e.propertyName === 'height') finalize();
+        if (e.propertyName === 'height' || e.propertyName === 'block-size') finalize();
       }, { once: true });
       setTimeout(finalize, ANIM_SAFETY_MS);
     }
@@ -304,7 +314,9 @@ ${cssLinks}
       const { panel, iframe } = createPanel(link.getAttribute('href'));
       const target = findInsertionBlock(link);
       target.parentNode.insertBefore(panel, target.nextSibling);
-      void panel.offsetHeight;
+      if (!supportsInterpolateSize) {
+        void panel.offsetHeight;
+      }
 
       link.classList.add('yoi-inline-panel-open-link');
       const followingSibling = panel.nextElementSibling;
@@ -320,7 +332,7 @@ ${cssLinks}
       openLink = link;
 
       try {
-        const { contentHtml, title } = await fetchPostContent(url.pathname, url.hash);
+        const { contentHtml, title, lang } = await fetchPostContent(url.pathname, url.hash);
         if (token !== clickToken) return;
 
         const isFragment = !!url.hash;
@@ -334,26 +346,33 @@ ${cssLinks}
 
         iframe.addEventListener('load', function onLoad() {
           if (token !== clickToken) return;
+          if (lang && iframe.contentDocument && iframe.contentDocument.documentElement) {
+            iframe.contentDocument.documentElement.lang = lang;
+          }
 
           const reveal = () => {
             if (token !== clickToken) return;
             fitFrameHeightToContent(panel, iframe);
 
-            panel.dataset.heightLocked = 'true';
-            panel.style.height = panel.scrollHeight + 'px';
-            panel.classList.add('is-loaded');
+            if (supportsInterpolateSize) {
+              panel.classList.add('is-loaded');
+            } else {
+              panel.dataset.heightLocked = 'true';
+              panel.style.height = panel.scrollHeight + 'px';
+              panel.classList.add('is-loaded');
 
-            let unlocked = false;
-            const unlock = () => {
-              if (unlocked) return;
-              unlocked = true;
-              panel.style.height = 'auto';
-              panel.dataset.heightLocked = 'false';
-            };
-            panel.addEventListener('transitionend', e => {
-              if (e.propertyName === 'height') unlock();
-            }, { once: true });
-            setTimeout(unlock, ANIM_SAFETY_MS);
+              let unlocked = false;
+              const unlock = () => {
+                if (unlocked) return;
+                unlocked = true;
+                panel.style.height = 'auto';
+                panel.dataset.heightLocked = 'false';
+              };
+              panel.addEventListener('transitionend', e => {
+                if (e.propertyName === 'height') unlock();
+              }, { once: true });
+              setTimeout(unlock, ANIM_SAFETY_MS);
+            }
 
             [...EMBED_FIT_DELAYS_AFTER_LOAD, ...EMBED_FIT_DELAYS_AFTER_REVEAL].forEach(d =>
               setTimeout(() => {
@@ -378,7 +397,7 @@ ${cssLinks}
         if (token === clickToken) {
           collapseAndRemove(panel, link);
           if (openPanel === panel) { openPanel = null; openLink = null; }
-          window.open(url.href, '_blank');
+          window.open(url.href, '_blank', 'noopener,noreferrer');
         }
       } finally {
         if (token === clickToken) parsing = false;

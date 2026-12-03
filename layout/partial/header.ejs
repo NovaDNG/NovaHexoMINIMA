@@ -1,23 +1,23 @@
-<header id="header" class="site-header">
+<header id="header" class="header site-header">
 <div class="row">
   <div class="two columns mode-col">
-    <h3 class="mt-2 mode">
-      <div data-theme-role="dark" onclick="setDarkMode(true)"><%= theme.switch_dark %></div>
-      <div data-theme-role="light" onclick="setDarkMode(false)" class="hidden"><%= theme.switch_light %></div>
-    </h3>
+    <div class="mt-2 mode">
+      <button type="button" class="theme-toggle" data-theme-toggle="dark" data-theme-role="dark" aria-label="Switch to dark mode"><span aria-hidden="true"><%= theme.switch_dark %></span></button>
+      <button type="button" class="theme-toggle hidden" data-theme-toggle="light" data-theme-role="light" aria-label="Switch to light mode"><span aria-hidden="true"><%= theme.switch_light %></span></button>
+    </div>
   </div>
 
   <div class="six columns ml-1">
-    <h3 class="mt-2">
+    <p class="mt-2 site-title">
       <%= theme.title %>
-    </h3>
+    </p>
   </div>
 
   <div class="twelve columns">
     <div class="row">
-      <div class="nine columns nav left">
+      <nav class="nine columns nav left" aria-label="Primary">
         <%- partial('partial/_nav-menu') %>
-      </div>
+      </nav>
     </div>
     <hr>
   </div>
