@@ -7,6 +7,21 @@
     --shadow-default: 0 6px 12px rgba(80, 0, 0, 0.16);
     /* Single source of truth — keep in sync with DETAILS_ANIM_MS read in tategaki_script.ejs */
     --details-anim-ms: 200;
+
+    /* Spacing scale (1rem = 16px, DEC-05). Every margin/padding/gap in the
+       theme maps onto one of these steps instead of a 4-/5-decimal fraction. */
+    --space-3xs: 0.125rem;      /*  2px */
+    --space-2xs: 0.25rem;       /*  4px */
+    --space-xs: 0.375rem;       /*  6px */
+    --space-sm: 0.5rem;         /*  8px */
+    --space-md-tight: 0.75rem;  /* 12px */
+    --space-media: 0.875rem;    /* 14px — gap between stacked photos / photo rows */
+    --space-md: 1rem;           /* 16px */
+    --space-lg: 1.5rem;         /* 24px — <hr>, heading end, section rhythm */
+    --space-xl: 2rem;           /* 32px */
+    --space-2xl: 3rem;          /* 48px — heading start, site title, footer end */
+    --space-rail: 4.25rem;      /* 68px — clearance under fixed rails/float nav */
+    --space-3xl: 5rem;          /* 80px */
 }
 
 html {
@@ -168,7 +183,11 @@ html.darkmode .skip-link:focus-visible {
    LAYOUT UTILITIES
    ============================================================ */
 
-/* --- Spacing --- */
+/* --- Spacing ---
+   Legacy utility scale, kept for templates/content, mapped onto --space-*:
+   .mb-1 0 · .mb-2 2xl · .mb-3 md · .mb-4 xl · .mb-5 7.7em (= .mm)
+   .mt-0 0 · .mt-1 media · .mt-2 2xl · .mt-3 3xl · .mr xl · .ml 1.25rem
+   .ml-0 sm · .pl-1 2.5rem left padding (header title column) */
 
 .bottom {
     margin-block: 0;
@@ -180,15 +199,15 @@ html.darkmode .skip-link:focus-visible {
 }
 
 .mb-2 {
-    margin-bottom: 3.125rem;
+    margin-bottom: var(--space-2xl);
 }
 
 .mb-3 {
-    margin-bottom: 16px;
+    margin-bottom: var(--space-md);
 }
 
 .mb-4 {
-    margin-bottom: 32px;
+    margin-bottom: var(--space-xl);
 }
 
 .mb-5 {
@@ -196,7 +215,7 @@ html.darkmode .skip-link:focus-visible {
 }
 
 .mr {
-    margin-right: 32px;
+    margin-right: var(--space-xl);
 }
 
 .mt-0 {
@@ -204,16 +223,15 @@ html.darkmode .skip-link:focus-visible {
 }
 
 .mt-1 {
-    margin-top: 0.83125rem;
+    margin-top: var(--space-media);
 }
 
 .mt-2 {
-    margin-top: 3.125rem;
-    width: 100%; /* ensures block stretches full width inside floated/flex parents */
+    margin-top: var(--space-2xl);
 }
 
 .mt-3 {
-    margin-top: 5rem;
+    margin-top: var(--space-3xl);
 }
 
 .mx-auto {
@@ -228,7 +246,7 @@ html.darkmode .skip-link:focus-visible {
 .hr {
     --hr-ornament: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='421'%20height='81.9'%20viewBox='0%200%20421%2081.9'%3E%3Cpath%20d='M186.8,76.5c-6-6.2-16.5-13.1-26.4-17.6-7.2-3.3-15.2-5.8-23.3-8-8.2-2.2-19.9-5.6-27.4-8.7-9.2-16.1-24.9-30.4-42.8-41.3-2-1-3.3-1.2-4.1-.6-.6,.7-.8,2-.1,4.2,6.3,18.7,17.3,31.8,33.7,37.8,4.3,1.5,8.7,2.6,13.5,2.6,7.3,3.3,15.2,5.9,21.2,7.7-21.7-1.3-46.2,8.1-65.9,3.5-.3-.1-.6-.1-.9-.2,1.5-14.9-5.1-26.2-19.7-32.9-.7,1.8-1.1,4-1.4,6.2-5.9-10.3-13.5-16.5-22.5-18.8-.4,2.7,0,5.2,.5,8-5.9-4.4-13.1-7.5-21.2-8.9,1.4,7.3,5.1,13.8,11.5,19.4-1.9-.2-3,.1-4.2,.5,3.9,9.6,10.4,15.2,18.8,16.8-1,.5-2.1,1.3-3.2,2,14,11.4,29.7,14.8,40.5,9.8,1.2,.4,2.4,.7,3.6,1,22.7,5.2,48-8.8,78.4-1.6-11.5-.1-19.8,3.5-28.2,7.9-2.1,1.1-4.4,2.1-6.6,3.1-17.2-4.9-33.7-.7-44.5,.9-3.7,.5-4.5,2.9-1.5,5,4.8,3.4,10.1,5.6,15.7,6.9,10.9,2.3,20.7-1.1,30.9-10.5,2.9-1.3,5.8-2.6,8.6-4,10.1-4.9,20.6-8.3,35.3-4.9,8.3,2,16.6,6.7,23.4,12.9,2.9,2.6,4.2,3.9,4.9,4.7,2,2.2,3,2.6,4.4,1.1,1.3-1.3,.9-2.1-1-4zm-81.3-36.3c-8.4-4.6-25.8-17.4-38.5-35.3,15.8,9.5,28.6,21.2,38.5,35.3zm-39-34.9c10.2,15.3,22.1,27.6,35.4,35.5-1.7-.5-3.5-1.1-5.3-1.8-13.8-5.5-23.9-16.9-30.1-33.7zm-38.6,43.7c2.1-1.4,4.4-2,6.6-2.4,.4-.2,.4-.5,.4-.7l-.1-.7c0-.2-.1-.4-.5-.6-10.5,.5-18.2-3.3-22.9-12.9,2.1,.1,4.6,.6,8.2,1.5,.4,.2,.3,0,.4-.2l.2-.2c.1-.2,0-.3-.3-.6-8.1-6.3-12.8-12-15.3-18.4,7.5,2.2,13.8,5.8,19.3,10.4,.1,.2,.3,.3,.5,.2l.8-.1c.2,0,.4-.3,.4-.5-1.1-3.4-1.5-6.1-1.8-8.8,8.4,3.5,14.8,10.9,20.4,22.5,.3,.2,.5,.3,.7,.5l.4,.1c.2,.1,.5-.1,.4-.4,.3-4.6,.6-7.4,1.2-10,10.2,6.2,14.8,15.2,14,27-4.7-2.9-9.5-9.5-11.2-15.7-.6-2.3-.9-3.5-1.3-3.5-.3-.1-.8,1.5-.2,4.2,1,4.7,3.6,9.4,7,12.8-7.1-3.3-14.5-8.3-21-13.5-2.9-4-4.7-8.6-5.5-13.2-.4-2.5-.6-3.8-1.1-3.8-.4,0-.7,1.4-.3,3.9,.4,3.6,1.5,6.9,3.1,9.9-5.7-5-10.6-9.9-13.7-13.8-2.2-2.8-3.4-3.3-3.8-3.1-.3,.2,.5,1.8,3.8,5.5,3.7,4.2,9.2,9.9,15.8,15.6-3.5-1.1-6.7-2.3-9.7-4.4-2.2-1.5-3-1.9-3.6-2.1-.5-.2-.8-.1-.3,.4,5.1,4.7,11,7,16.4,8.4,4,3.2,8.5,6.4,13.2,9.1-3.4-.7-6.6-1.6-9.4-2.7-2.4-.9-3.7-1.5-4-1,0,.4,.8,1.3,3.1,2.3,4.5,1.9,9.9,3.8,16.3,4.5,1.5,.8,3.1,1.4,4.6,2-8.6,2.9-20-.1-31.2-7.5zm78.6,21c-10.9,3.9-23.3,5.7-37.9,1.9,10.7-1.1,22.9-5,37.9-1.9zm-25.7,8c-4.6-.9-9-2.8-13.1-5.3,15.8,4.8,27.4,3.5,37.3,.3-7.9,5.3-15.6,6.9-24.2,5zm328.7-49.7c6.3-5.6,10.1-12.1,11.5-19.3-8.1,1.4-15.3,4.4-21.2,8.9,.5-2.8,.9-5.3,.5-8-9,2.3-16.6,8.5-22.5,18.7-.2-2.2-.7-4.3-1.4-6.2-14.7,6.9-21.3,18.3-19.6,33.5l-.8,.2c-19.7,4.6-44.2-4.8-65.9-3.5,6-1.8,13.9-4.4,21.2-7.7,4.8,0,9.2-1.1,13.5-2.6,16.4-6,27.4-19.1,33.7-37.8,.7-2.2,.5-3.5-.1-4.2-.8-.6-2.1-.4-4.1,.6-17.9,10.9-33.6,25.2-42.8,41.3-7.5,3.1-19.2,6.5-27.4,8.7-8.1,2.2-16.1,4.7-23.3,8-9.9,4.5-20.4,11.4-26.4,17.6-1.9,1.9-2.3,2.7-1,4,1.4,1.5,2.4,1.1,4.4-1.1,.7-.8,2-2.1,4.9-4.7,6.8-6.2,15.1-10.9,23.4-12.9,14.7-3.4,25.2,0,35.3,4.9,2.8,1.4,5.7,2.7,8.6,4,10.2,9.4,20,12.8,30.9,10.5,5.6-1.3,10.9-3.5,15.7-6.9,3-2.1,2.2-4.5-1.5-5-10.8-1.6-27.3-5.8-44.5-.9-2.2-1-4.5-2-6.6-3.1-8.4-4.4-16.7-8-28.2-7.9,30.4-7.2,55.7,6.8,78.4,1.6,1.4-.3,2.8-.7,4.2-1.2,10.6,4.9,26,1.5,39.7-10.2-1.1-.7-2.2-1.5-3.2-1.9,8.4-1.7,14.9-7.3,18.8-16.8-1.2-.5-2.3-.7-4.2-.6zm-55.3-23.4c-12.7,17.9-30.1,30.7-38.5,35.3,9.9-14.1,22.7-25.8,38.5-35.3zm-29.6,34.1c-1.8,.7-3.6,1.3-5.3,1.8,13.3-7.9,25.2-20.2,35.4-35.5-6.2,16.8-16.3,28.2-30.1,33.7zm62.1,5.1c-.4,.1-.5,.3-.5,.5l-.1,.7c0,.3,0,.6,.4,.7,2.2,.4,4.5,1,6.6,2.4-10.8,7.1-21.7,10.2-30.3,7.8,1.4-.5,2.7-1.1,3.9-1.7,6.4-.7,11.8-2.6,16.3-4.5,2.3-1,3.1-1.9,3.1-2.3-.3-.5-1.6,.1-4,1-2.8,1.1-6,2-9.4,2.7,4.7-2.7,9.2-5.9,13.2-9.1,5.4-1.4,11.3-3.7,16.4-8.4,.5-.5,.2-.6-.3-.4-.6,.2-1.4,.6-3.6,2.1-3,2.1-6.2,3.3-9.7,4.4,6.6-5.7,12.1-11.4,15.8-15.6,3.3-3.7,4.1-5.3,3.8-5.5-.4-.2-1.6,.3-3.8,3.1-3.1,3.9-8,8.8-13.7,13.8,1.6-3,2.7-6.3,3.1-9.9,.4-2.5,.1-3.9-.3-3.9-.5,0-.7,1.3-1.1,3.8-.8,4.6-2.6,9.2-5.5,13.2-6.5,5.2-13.9,10.2-21,13.5,3.4-3.4,6-8.1,7-12.8,.6-2.7,.1-4.3-.2-4.2-.4,0-.7,1.2-1.3,3.5-1.7,6.2-6.6,12.9-11.3,15.8-1.2-12.1,3.4-21.4,13.9-27.7,.7,2.6,.9,5.5,1.2,10-.1,.3,.2,.5,.5,.4l.3-.1c.2-.1,.4-.2,.6-.5,5.7-11.5,12.2-19,20.4-22.5-.2,2.7-.5,5.4-1.7,8.8-.1,.3,.2,.5,.4,.5l.8,.1c.2,.1,.4,0,.5-.2,5.5-4.6,11.8-8.2,19.3-10.3-2.5,6.3-7.3,12-15.3,18.3-.4,.1-.4,.4-.3,.6l.1,.2c.1,.3,.1,.4,.4,.3,3.7-1,6.1-1.5,8.3-1.6-4.7,9.7-12.4,13.5-22.9,13zm-34.1,27.8c-14.6,3.8-27,2-37.9-1.9,15-3.1,27.2,.8,37.9,1.9zm-12.2,6.1c-8.6,1.9-16.3,.3-24.2-5,9.9,3.2,21.5,4.5,37.3-.3-4.1,2.5-8.5,4.4-13.1,5.3z'/%3E%3C/svg%3E");
     display: block;
-    margin: 2.0625rem auto;
+    margin: var(--space-xl) auto;
     width: 4.10625rem;
     height: 0.8rem;
     border: 0;
@@ -251,13 +269,14 @@ html.darkmode .skip-link:focus-visible {
     margin-left: 1.25rem;
 }
 
-/* Utility: add 0.4375rem left margin (smaller variant) */
+/* Utility: small left margin (smaller variant of .ml) */
 .ml-0 {
-    margin-left: 0.4375rem;
+    margin-left: var(--space-sm);
 }
 
-/* Utility: add 2.5rem left padding (used for title column in header) */
-.ml-1 {
+/* Utility: 2.5rem left padding (title column in header). Named .pl-1 —
+   it is padding, not margin (was .ml-1). */
+.pl-1 {
     padding-left: 2.5rem;
 }
 
@@ -285,12 +304,12 @@ h1.page-title {
 }
 
 h1.section-title {
-    font-size: 1.45625rem;
+    font-size: 1.44rem;
     line-height: 1.3;
 }
 
 h2.all-posts-heading {
-    font-size: 1.16875rem;
+    font-size: 1.15rem;
     line-height: 1.35;
     text-align: left;
 }
@@ -302,8 +321,8 @@ h2.all-posts-heading {
 
 /* Site title (formerly <h3>) */
 .site-title {
-    margin-top: 3.125rem;
-    margin-bottom: 1.5625rem;
+    margin-top: var(--space-2xl);
+    margin-bottom: var(--space-lg);
     font-family:
         "Redaction-Bold",
         garamond-premier-pro,
@@ -326,20 +345,20 @@ h2.all-posts-heading {
         "case",
         "swsh" 2;
     font-variant-numeric: oldstyle-nums;
-    font-size: 1.45625rem;
+    font-size: 1.44rem;
     line-height: 1.3;
 }
 
 .site-title.mb-2 {
     margin-top: 0;
-    margin-bottom: 3.125rem;
+    margin-bottom: var(--space-2xl);
 }
 
 /* Dark/light mode toggle wrapper & button */
 .mode {
     position: absolute;
     display: block;
-    margin-bottom: 1.5625rem;
+    margin-bottom: var(--space-lg);
     font-family:
         "Redaction-Bold",
         garamond-premier-pro,
@@ -357,7 +376,7 @@ h2.all-posts-heading {
         BlinkMacSystemFont,
         serif;
     font-weight: 800;
-    font-size: 1.45625rem;
+    font-size: 1.44rem;
     line-height: 1.3;
     cursor: pointer;
     -webkit-touch-callout: none;
@@ -425,15 +444,18 @@ h2.all-posts-heading {
         display: flex;
         align-items: baseline;
         width: 100%;
-        gap: 0.3125rem;
+        gap: var(--space-xs);
     }
+    /* margin-left: 0 drops Skeleton's 550px+ `.columns { margin-left: 4% }`
+       so the flex gap alone spaces switch and title at every width. */
     #pheader > .row:not(.mb-2) > .two.columns,
     #pheader > .row:not(.mb-2) > .six.columns {
         float: none;
         width: auto;
+        margin-left: 0;
     }
     #pheader > .row:not(.mb-2) > .six.columns {
-        padding-left: 0;   /* drop .ml-1's 2.5rem indent so the title hugs the switch */
+        padding-left: 0;   /* no left indent so the title hugs the switch */
     }
 }
 
@@ -448,7 +470,7 @@ h2.all-posts-heading {
 .nav-list {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.71875rem 2.08125rem;
+    gap: var(--space-md-tight) var(--space-xl);
 }
 
 .nav-list {
@@ -584,7 +606,7 @@ img.img-loaded:not(.noshadow) {
 }
 
 p[data-mt] {
-    margin-top: 4.375rem;
+    margin-top: var(--space-rail);
 }
 
 p[data-mm] {
@@ -602,7 +624,7 @@ p[data-mm] {
     */
     :is(img[data-gallery], img[alt~="_gallery"]) {
         max-width: 49.25%;
-        margin-bottom: 0.83125rem;
+        margin-bottom: var(--space-media);
     }
 
     :is(img[data-gallery], img[alt~="_gallery"])[style*="--img-w"] {
@@ -648,7 +670,7 @@ p[data-mm] {
        visible spacing. :last-of-type removes the trailing gap on the final img
        so it doesn't double up with the paragraph's own margin-block. */
     .container p > img:not(.icon):not([data-gallery]):not([alt~="_gallery"]) {
-        margin-bottom: 0.83125rem;
+        margin-bottom: var(--space-media);
     }
 
     .container p > img:not(.icon):not([data-gallery]):not([alt~="_gallery"]):last-of-type {
@@ -722,9 +744,9 @@ p[data-mm] {
         width: min(calc(var(--img-w) * 1px), 100vw, calc(100dvh * var(--img-w) / var(--img-h)));
     }
 
-    /* Same 0.83125rem gap as wider screens between photos sharing one <p> */
+    /* Same --space-media gap as wider screens between photos sharing one <p> */
     .container p > img:not(.icon) {
-        margin-bottom: 0.83125rem;
+        margin-bottom: var(--space-media);
     }
 
     .container p > img:not(.icon):last-of-type {
@@ -817,7 +839,7 @@ p:hover > .exif { opacity: 1; }
    anchors its label in the photo's outer top corner, revealed by the cut. */
 .exif-pair,
 .container :where(div[style*="flex"]:has(> div > img)) {
-    margin-bottom: 0.83125rem;
+    margin-bottom: var(--space-media);
 }
 .exif-pair > div { position: relative; }
 .exif-pair-left  { right: calc(100% - 6.25em); text-align: right; }
@@ -865,7 +887,7 @@ html.darkmode .exif-duo { color: rgba(200, 190, 185, 0.38); }
     .exif.is-open,
     .exif-duo.is-open {
         block-size: auto;
-        padding-block: 0.83125rem;
+        padding-block: var(--space-media);
         visibility: visible;
     }
 
@@ -884,12 +906,12 @@ html.darkmode .exif-duo { color: rgba(200, 190, 185, 0.38); }
        them and carries the 1.5625rem bottom margin whether closed or open */
     .exif-pair .exif { display: none; }
     .exif-pair:has(+ .exif-duo--pair) { margin-bottom: 0; }
-    .exif-duo--pair { margin-bottom: 1.04375rem; }
+    .exif-duo--pair { margin-bottom: var(--space-md); }
 
     /* No gap between a photo and its panel. When more photos follow in the
        same paragraph, the panel takes over the photo's 0.83125rem gap. */
     .container p > img:not(.icon):has(+ .exif) { margin-bottom: 0; }
-    .container p > img + .exif:not(:last-child) { margin-bottom: 0.83125rem; }
+    .container p > img + .exif:not(:last-child) { margin-bottom: var(--space-media); }
 
     @media (hover: hover) {
         .container p > img:has(+ .exif),
@@ -1200,7 +1222,8 @@ html.darkmode a:not(.icon) ruby rt {
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 0.71875rem 2.08125rem;
+    gap: var(--space-md-tight) var(--space-xl);
+    width: 100%; /* stretch the flex row inside the flex/floated footer (was on .mt-2) */
     margin-bottom: 2.5rem;
     line-height: 166%;
 }
@@ -1210,12 +1233,12 @@ html.darkmode a:not(.icon) ruby rt {
    detached as the fixed right rail (>768px) — #footer ends the page. Give
    it the same 3.125rem end space the .mb-2 logo row leaves on other layouts. */
 body:not(:has(#pheader)) #footer:last-child {
-    margin-bottom: 3.125rem;
+    margin-bottom: var(--space-2xl);
 }
 
 @media (min-width: 769px) {
     #footer:last-child {
-        margin-bottom: 3.125rem;
+        margin-bottom: var(--space-2xl);
     }
 }
 
@@ -1228,7 +1251,7 @@ body:not(:has(#pheader)) #footer:last-child {
 /* Social icon row in the footer */
 .posisi {
     display: flex;
-    gap: 0.71875rem 0.625rem;
+    gap: var(--space-md-tight) 0.625rem;
 }
 
 a.footer-link {
@@ -1351,7 +1374,7 @@ html.darkmode #logoDark {
         flex-wrap: nowrap;
         align-items: center;      /* centre items across the thin strip */
         justify-content: flex-start;   /* top-align items; logo pushed to bottom below */
-        gap: 2.08125rem;
+        gap: var(--space-xl);
         line-height: 1.25;
         /* no panel */
         background: none;
@@ -1509,8 +1532,8 @@ html.darkmode #logoDark {
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: baseline;
-    gap: 0.25rem 1.25rem;
-    margin-top: 3.125rem;
+    gap: var(--space-2xs) 1.25rem;
+    margin-top: var(--space-2xl);
     margin-bottom: 0.75rem;
     font-family: "Berkeley Mono", "HYQiHei-50S", FZYouHei_GBK, "IBM Plex Sans SC", "Source Han Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
 }
@@ -1533,7 +1556,7 @@ html.darkmode #logoDark {
 .depth-breadcrumb__list > li + li::before {
     content: ">";
     content: ">" / "";
-    margin: 0 0.34375rem;
+    margin: 0 var(--space-xs);
     opacity: 0.67;
     font-family: "Berkeley Mono", -apple-system, BlinkMacSystemFont, monospace;
     font-weight: 600;
@@ -1549,7 +1572,7 @@ html.darkmode #logoDark {
    ============================================================ */
 
 .post-series p {
-    margin-bottom: 1.5625rem;
+    margin-bottom: var(--space-lg);
 }
 
 .post-series__current {
@@ -1567,7 +1590,7 @@ html.darkmode #logoDark {
 }
 
 .depth-breadcrumb__sep {
-    margin: 0 0.34375rem;
+    margin: 0 var(--space-xs);
     opacity: 0.67;
     font-family: "Berkeley Mono", -apple-system, BlinkMacSystemFont, monospace;
     font-weight: 600;
@@ -1639,7 +1662,7 @@ details:not(.tategaki-content details) > summary + br {
 
 details:not(.tategaki-content details) > summary + :not(br),
 details:not(.tategaki-content details) > summary + br + * {
-    margin-top: 1.5625rem;
+    margin-top: var(--space-lg);
 }
 
 details:not(.tategaki-content details) > audio:last-child {
@@ -1647,7 +1670,7 @@ details:not(.tategaki-content details) > audio:last-child {
 }
 
 details:not(.tategaki-content details) > :last-child:not(:has(img[data-gallery], img[alt~="_gallery"])) {
-    margin-bottom: 1.5625rem;
+    margin-bottom: var(--space-lg);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1678,7 +1701,7 @@ details:not(.tategaki-content details) > :last-child:not(:has(img[data-gallery],
 @keyframes details-open {
     from {
         opacity: 0;
-        transform: translateY(-0.21875rem);
+        transform: translateY(calc(-1 * var(--space-2xs)));
     }
     to {
         opacity: 1;
@@ -1693,7 +1716,7 @@ details:not(.tategaki-content details) > :last-child:not(:has(img[data-gallery],
     }
     to {
         opacity: 0;
-        transform: translateY(-0.21875rem);
+        transform: translateY(calc(-1 * var(--space-2xs)));
     }
 }
 
@@ -1828,9 +1851,9 @@ details:not(.tategaki-content details) > :last-child:not(:has(img[data-gallery],
 
 .archive-year-group {
     display: flex;
-    gap: 1.16875rem;
+    gap: 1.15rem;
     align-items: flex-start; /* pin year label to top of the group */
-    margin-bottom: 1.5625rem; /* same stacked spacing as .hcol-group */
+    margin-bottom: var(--space-lg); /* same stacked spacing as .hcol-group */
 }
 
 /* Vertical Japanese formal-numeral year label (弐零弐陸 style).
@@ -1856,7 +1879,7 @@ details:not(.tategaki-content details) > :last-child:not(:has(img[data-gallery],
 
 /* Spacing between entries within a year group */
 .archive-post-entry {
-    margin-bottom: 0.6875rem;
+    margin-bottom: var(--space-md-tight);
 }
 
 .archive-post-entry:last-child {
@@ -1919,7 +1942,7 @@ details:not(.tategaki-content details) > :last-child:not(:has(img[data-gallery],
         overflow-x: auto;
         overflow-y: clip;
         align-items: flex-start; /* columns pin to top, not stretch to tallest */
-        gap: 2.0625rem;
+        gap: var(--space-xl);
         /* Full-bleed: escape the centered .container */
         width: 100vw;
         margin-left: calc(50% - 50vw);
@@ -1927,10 +1950,10 @@ details:not(.tategaki-content details) > :last-child:not(:has(img[data-gallery],
            up with the text column. calc(50vw - 352px) is the container's
            content left offset (352 = (768 - 2*32) / 2); subtracting the
            label (2.33em, one vertical line at line-height 1) and the group
-           gap (1.16875rem) moves the label out past that edge — the same hang
+           gap (1.15rem) moves the label out past that edge — the same hang
            as .yoi-sorted-item in yoishigure.css. Falls back to the
            container's own 32px padding on narrow landscape screens. */
-        padding-left: max(32px, calc(50vw - 352px - 2.33em - 1.16875rem));
+        padding-left: max(32px, calc(50vw - 352px - 2.33em - 1.15rem));
         padding-right: 32px;
         box-sizing: border-box;
         --left-fade: 0px;
@@ -2018,13 +2041,13 @@ details:not(.tategaki-content details) > :last-child:not(:has(img[data-gallery],
 
 .yoi-inline-panel__inner {
     box-sizing: border-box;
-    padding: 0; /* Reduced from 4.16875rem for general posts */
+    padding: 0; /* general posts: no top clearance (Yoishigure adds --space-rail) */
 }
 
 /* Specific padding for Yoishigure when it's open */
 body.page-yoishigure .yoi-inline-panel__inner,
 body.page-yoishigure-sub .yoi-inline-panel__inner {
-    padding-top: 4.16875rem;
+    padding-top: var(--space-rail);
 }
 
 .yoi-inline-panel__frame {
@@ -2064,9 +2087,9 @@ html.darkmode .yoi-inline-panel {
 
 .random-frame {
     /* No top margin: what precedes it (the header's <hr> on /random, the
-       h3 on 404) already supplies the standard 1.5625rem, and the header's
+       h3 on 404) already supplies the standard --space-lg, and the header's
        floated column keeps that margin from collapsing with this one. */
-    margin-block: 0 16px;
+    margin-block: 0 var(--space-md);
     text-align: center; /* centers the inline <img> inside the block-level <a> */
 }
 

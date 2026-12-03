@@ -5,7 +5,7 @@
 
 .hcol-group {
   display: block;
-  margin-bottom: 1.5rem; /* same stacked spacing as .archive-year-group */
+  margin-bottom: var(--space-lg); /* same stacked spacing as .archive-year-group */
 }
 
 .hcol-label {
@@ -24,7 +24,7 @@
   background: radial-gradient(#919191 .5px, transparent 1px) 0 0 / 3px 3px, var(--dynamic-bg-color, transparent);
   height: 0.5625rem;
   max-height: 0.625rem;
-  margin: 1.5625rem 0;
+  margin: var(--space-lg) 0;
   border: none;
 }
 
@@ -102,12 +102,12 @@
     overflow-x: auto;
     overflow-y: clip;
     align-items: flex-start;
-    gap: 2.0625rem;
+    gap: var(--space-xl);
     /* Full-bleed */
     width: 100vw;
     margin-left: calc(50% - 50vw);
     /* Hang the column label in the left margin; see .archive-scroll */
-    padding-left: max(32px, calc(50vw - 352px - 2.33em - 1.16875rem));
+    padding-left: max(32px, calc(50vw - 352px - 2.33em - 1.15rem));
     padding-right: 32px;
     box-sizing: border-box;
     --left-fade: 0px;
@@ -142,7 +142,7 @@
     flex-shrink: 0;
     margin-bottom: 0;
     display: flex;
-    gap: 1.16875rem;
+    gap: 1.15rem;
     align-items: flex-start;
   }
 
@@ -171,7 +171,7 @@
     width: 100%;
     max-width: 100%;
     margin-left: 0;
-    padding-inline: 0.9375rem;
+    padding-inline: var(--space-md);
   }
 
   /* Bare column: suppress the portrait ::before divider */

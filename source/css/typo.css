@@ -1,3 +1,9 @@
+@layer reset, base, components, layout, overrides;
+/* Cascade layers (DEC-03 Baseline): base styles sit below unlayered theme
+   component CSS (custom.css, yoishigure.css, horizoncolumns.css, user.css), so
+   low-specificity element rules here can never override component modifiers. */
+@layer base {
+
 .text-center {
     font-family:
         garamond-premier-pro,
@@ -97,3 +103,5 @@ sub, sup {
 }
 
 .owner { font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;}
+
+} /* @layer base */

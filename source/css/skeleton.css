@@ -1,3 +1,9 @@
+@layer reset, base, components, layout, overrides;
+/* Cascade layers (DEC-03 Baseline): base styles sit below unlayered theme
+   component CSS (custom.css, yoishigure.css, horizoncolumns.css, user.css), so
+   low-specificity element rules here can never override component modifiers. */
+@layer base {
+
 /*
 * Skeleton V2.0.4
 * Copyright 2014, Dave Gamache
@@ -201,7 +207,7 @@ html {
 }
 
 body {
-    font-size: 1.075rem;
+    font-size: 1rem;
     /* currently ems cause chrome bug misinterpreting rems on body element */
     line-height: 1.67;
     letter-spacing: 0.013em;
@@ -237,8 +243,8 @@ h3,
 h4,
 h5,
 h6 {
-    margin-top: 3.125rem;
-    margin-bottom: 1.5625rem;
+    margin-top: var(--space-2xl);
+    margin-bottom: var(--space-lg);
     font-family:
         "Redaction-Bold",
         garamond-premier-pro, 
@@ -287,12 +293,12 @@ h2 {
 }
 
 h3 {
-    font-size: 1.45625rem;
+    font-size: 1.44rem;
     line-height: 1.3;
 }
 
 h4 {
-    font-size: 1.16875rem;
+    font-size: 1.15rem;
     line-height: 1.35;
 }
 
@@ -503,7 +509,7 @@ textarea {
 label,
 legend {
     display: block;
-    margin-bottom: 0.3125rem;
+    margin-bottom: var(--space-xs);
     font-weight: 600;
 }
 
@@ -519,7 +525,7 @@ input[type="radio"] {
 
 label > .label-body {
     display: inline-block;
-    margin-left: 0.3125rem;
+    margin-left: var(--space-xs);
     font-weight: normal;
 }
 
@@ -547,7 +553,7 @@ ul ul,
 ul ol,
 ol ol,
 ol ul {
-    margin: 0.9375rem 0 0.9375rem 1.875rem;
+    margin: var(--space-md) 0 var(--space-md) 1.875rem;
     font-size: 87%;
 }
 
@@ -606,7 +612,7 @@ input,
 textarea,
 select,
 fieldset {
-    margin-bottom: 0.9375rem;
+    margin-bottom: var(--space-md);
 }
 
 /* pre,
@@ -654,8 +660,8 @@ hr {
     background: radial-gradient(#919191 .5px,transparent 1px) 0 0/3px 3px,var(--dynamic-bg-color, transparent);
     height: 0.5625rem;
     max-height: 0.625rem;
-    margin-top: 1.5625rem;
-    margin-bottom: 1.5625rem;
+    margin-top: var(--space-lg);
+    margin-bottom: var(--space-lg);
     border: none;
 }
 
@@ -698,3 +704,5 @@ there.
 /* Larger than Desktop HD */
 @media (min-width: 1200px) {
 }
+
+} /* @layer base */

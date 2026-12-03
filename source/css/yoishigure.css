@@ -58,12 +58,10 @@ body.page-yoishigure:not(.page-yoishigure-sub) .trans strong {
     text-align: center;
     font-family: "garamond-premier-pro", "eb-garamond", serif;
     font-size: 110%;
-    /* Match a post's caption: the image paragraph's
-       1em margin above it, and one empty body line below (1.67 × 1.075rem ≈
-       28.7px). Padding, not margin, because that <br> line box doesn't
-       collapse into a following heading's margin either. */
-    margin-bottom: 0;
-    padding-bottom: 1.79375rem;
+    /* Match a post's caption paragraph: the image paragraph's 1em margin
+       above it and a collapsing --space-md margin below, so a following
+       heading's own top margin sets the gap instead of stacking onto it. */
+    margin-bottom: var(--space-md);
 }
 
 .yoi-ord {
@@ -78,7 +76,7 @@ body.page-yoishigure:not(.page-yoishigure-sub) .trans strong {
     display: inline-block;
     width: 0.53125rem;
     height: 1.5625rem;
-    margin-left: 0.09375rem;
+    margin-left: var(--space-3xs);
     vertical-align: middle;
     font-size: 0;
     line-height: 0;
@@ -139,15 +137,15 @@ body.page-yoishigure .yoi-float-nav a:not(.icon) { --link-hover-accent: #007bbb;
 /* Sort controls (main page + float-nav heading) */
 #yoi-sort-bar {
     margin: 0.5em 0 1em;
-    font-size: 1.075rem;
+    font-size: 1rem;
 }
 
 .yoi-float-nav .yoi-nav-sort-bar {
     display: block;
-    font-size: 1.075rem;
+    font-size: 1rem;
     font-weight: normal;
     line-height: 1.67;
-    padding-left: 0.15625rem;
+    padding-left: var(--space-3xs);
     margin-top: 0.0625rem;
     white-space: nowrap;
     opacity: 0.87;
@@ -286,7 +284,7 @@ html.darkmode body.page-yoishigure mark.yoi-page-search-hit.is-active {
    Below ~860px the container fills the viewport and the label would clip off-screen,
    so we revert to a standard block/h4-style layout. */
 body.page-yoishigure .archive-year-group.yoi-sorted-item {
-    margin-left: calc(-2.33em - 1.16875rem);
+    margin-left: calc(-2.33em - 1.15rem);
 }
 
 @media (max-width: 860px) {
@@ -298,8 +296,8 @@ body.page-yoishigure .archive-year-group.yoi-sorted-item {
     body.page-yoishigure .archive-year-group.yoi-sorted-item .archive-year-label {
         writing-mode: horizontal-tb;
         text-orientation: mixed;
-        font-size: 1.16875rem;
-        margin: 3.125rem 0 1.5625rem 0;
+        font-size: 1.15rem;
+        margin: var(--space-2xl) 0 var(--space-lg) 0;
         color: #4c4c4f; 
     }
 }
@@ -336,13 +334,13 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
     --yoi-nav-rail-width: 56px;
     --yoi-nav-open-width: min(20rem, calc(100vw - 0.75rem));
     position: fixed;
-    top: 4.1875rem;
+    top: var(--space-rail);
     right: 0;
     z-index: 24;
     width: var(--yoi-nav-rail-width);
     max-width: calc(100vw - 0.5rem);
-    max-height: calc(100vh - 5.125rem);
-    max-height: calc(100dvh - 5.125rem);
+    max-height: calc(100vh - var(--space-3xl));
+    max-height: calc(100dvh - var(--space-3xl));
     overflow: hidden;
     border-radius: 8px 0 0 8px;
     background: #EBE6E2DE;
@@ -371,8 +369,8 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
 
 .yoi-float-nav.yoi--desktop-open {
     width: var(--yoi-nav-open-width);
-    max-height: calc(100vh - 5.125rem);
-    max-height: calc(100dvh - 5.125rem);
+    max-height: calc(100vh - var(--space-3xl));
+    max-height: calc(100dvh - var(--space-3xl));
 }
 
 @media (min-width: 551px) {
@@ -391,7 +389,7 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
     flex-direction: column;
     align-items: center;
     justify-content: flex-start;
-    gap: 3.125rem;
+    gap: var(--space-2xl);
     padding: 1.25rem 0.625rem 0 0.625rem;
 }
 
@@ -400,7 +398,7 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
     opacity: 0.72;
     font-family: "Redaction-Bold", garamond-premier-pro, eb-garamond, Charter, MetroSungPlus-TC, "HYXuanSong", "FZYouSongJ GBK", toppan-bunkyu-midashi-min-st, ten-mincho, "Ten Mincho Text", "Source Han Serif", "Noto Serif TC", -apple-system, BlinkMacSystemFont, serif;
     font-weight: 800;
-    font-size: 1.16875rem;
+    font-size: 1.15rem;
     line-height: 1.35;
 }
 
@@ -409,7 +407,7 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
     margin: 0;
     font-family: "Redaction-Bold", garamond-premier-pro, eb-garamond, Charter, MetroSungPlus-TC, "HYXuanSong", "FZYouSongJ GBK", toppan-bunkyu-midashi-min-st, ten-mincho, "Ten Mincho Text", "Source Han Serif", "Noto Serif TC", -apple-system, BlinkMacSystemFont, serif;
     font-weight: 800;
-    font-size: 1.16875rem;
+    font-size: 1.15rem;
     line-height: 1.35;
 }
 
@@ -451,7 +449,7 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
     display: block;
     grid-column: 2;
     grid-row: 1;
-    margin: 0.75rem 0.78125rem 0.5125rem 0.625rem;
+    margin: var(--space-md-tight) var(--space-md-tight) var(--space-sm) 0.625rem;
     opacity: 0;
     visibility: hidden;
     transform: translateX(0.5rem);
@@ -465,7 +463,7 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
     width: 100%;
     margin: 0;
     height: 2.0625rem;
-    padding: 0.20625rem 0.54375rem;
+    padding: var(--space-2xs) var(--space-sm);
     font-family: "iA Writer Quattro V", "HYQiHei-50S", FZYouHei_GBK, "IBM Plex Sans SC", "Source Han Sans TC", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 0.975rem;
     line-height: 1.25;
@@ -481,10 +479,10 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
 }
 
 .yoi-float-nav__search-meta {
-    margin-top: 0.2625rem;
+    margin-top: var(--space-2xs);
     display: flex;
     align-items: center;
-    gap: 0.21875rem;
+    gap: var(--space-2xs);
 }
 
 .yoi-float-nav__search-count {
@@ -501,7 +499,7 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
     min-inline-size: 24px;
     min-block-size: 24px;
     height: 1.5625rem;
-    padding: 0 0.28125rem;
+    padding: 0 var(--space-2xs);
     border: 0;
     border-radius: 4px;
     background: transparent;
@@ -527,7 +525,7 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
     align-items: center;
     justify-content: center;
     line-height: 1.25;
-    font-size: 1.45625rem;
+    font-size: 1.44rem;
 }
 
 .yoi-float-nav__theme-btn {
@@ -568,7 +566,7 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
     grid-row: 2;
     margin: 0;
     min-height: 0;
-    padding: 0 0.78125rem 0.75rem 0.625rem;
+    padding: 0 var(--space-md-tight) var(--space-md-tight) 0.625rem;
     overflow-y: auto;
     opacity: 0;
     visibility: hidden;
@@ -610,14 +608,14 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
     display: block;
     font-family: "Redaction-Bold", garamond-premier-pro, eb-garamond, Charter, MetroSungPlus-TC, "HYXuanSong", "FZYouSongJ GBK", toppan-bunkyu-midashi-min-st, ten-mincho, "Ten Mincho Text", "Source Han Serif", "Noto Serif TC", -apple-system, BlinkMacSystemFont, serif;
     font-weight: 800;
-    font-size: 1.45625rem;
+    font-size: 1.44rem;
     line-height: 1.3;
 }
 
 .yoi-float-nav__h4 {
     font-family: "Redaction-Bold", garamond-premier-pro, eb-garamond, Charter, MetroSungPlus-TC, "HYXuanSong", "FZYouSongJ GBK", toppan-bunkyu-midashi-min-st, ten-mincho, "Ten Mincho Text", "Source Han Serif", "Noto Serif TC", -apple-system, BlinkMacSystemFont, serif;
     font-weight: 800;
-    font-size: 1.16875rem;
+    font-size: 1.15rem;
     line-height: 1.35;
     color: rgba(17, 17, 17, 0.56);
 }
@@ -646,19 +644,19 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
 .yoi-float-nav__h + .yoi-float-nav__h3,
 .yoi-float-nav__items > li + li,
 .yoi-float-nav__list > ul > li + li {
-    margin-top: 0.4375rem;
+    margin-top: var(--space-sm);
 }
 
 .yoi-float-nav__h4 {
-    margin-left: 0.40625rem;
-    margin-top: 0.1375rem;
+    margin-left: var(--space-xs);
+    margin-top: var(--space-3xs);
 }
 
 .yoi-float-nav__h a {
     position: relative;
     display: inline-block;
     white-space: nowrap;
-    padding: 0.15625rem 0.15625rem;
+    padding: var(--space-3xs);
     border-radius: 2px;
     color: inherit;
     text-decoration: none;
