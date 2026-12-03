@@ -412,6 +412,14 @@ h2.all-posts-heading {
     -webkit-touch-callout: none;
 }
 
+/* Optical alignment: in Redaction-Bold the dark-mode glyph ✶ starts its ink
+   0.168em into its advance (❂ only 0.04em), so it read ~3px right of the
+   text column. Shift it to ❂'s bearing; the vertical rail centres it
+   instead (reset there). Remeasure if theme.switch_dark changes. */
+.theme-toggle[data-theme-role="dark"] > span {
+    translate: -0.128em 0;
+}
+
 .theme-toggle:hover,
 .theme-toggle:focus {
     color: inherit;
@@ -1581,6 +1589,10 @@ html.darkmode #logoDark {
     #pheader.pheader .mode {
         position: static;
         margin: 0;
+    }
+
+    #pheader.pheader .theme-toggle[data-theme-role="dark"] > span {
+        translate: none;
     }
 
     /* Logo stays upright (writing-mode doesn't rotate images); keep it small
