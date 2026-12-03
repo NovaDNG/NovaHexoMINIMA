@@ -398,7 +398,7 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
     flex-direction: column;
     align-items: center;
     justify-content: flex-start;
-    gap: var(--space-2xl);
+    gap: 1.25rem;
     padding: 1.25rem 0.625rem 0 0.625rem;
 }
 

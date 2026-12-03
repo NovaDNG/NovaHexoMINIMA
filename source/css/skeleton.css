@@ -207,7 +207,7 @@ html {
 }
 
 body {
-    font-size: 1rem;
+    font-size: 1.05rem;
     /* currently ems cause chrome bug misinterpreting rems on body element */
     line-height: 1.67;
     letter-spacing: 0.013em;
