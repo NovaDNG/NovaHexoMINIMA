@@ -15,13 +15,15 @@
 
   <article class="tag-post">
     <p class="lit tag-post__date"><time datetime="<%= date_xml(item.date) %>"><%- full_date(item.date, 'll') %></time></p>
-    <a class="tag-post__title" href="<%- url_for(item.path) %>">
-      <% if (item.title == "") { %>
-        no title
-      <% } else { %>
-        <%- item.title %>
-      <% } %>
-    </a>
+    <div class="tag-post__title">
+      <a href="<%- url_for(item.path) %>">
+        <% if (item.title == "") { %>
+          no title
+        <% } else { %>
+          <%- item.title %>
+        <% } %>
+      </a>
+    </div>
   </article>
 
 <% }); %>

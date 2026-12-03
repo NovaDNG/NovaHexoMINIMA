@@ -60,7 +60,9 @@ test('tag page: one two-track row per post, no Skeleton 3+9 (118%) wrap', () => 
   assert.doesNotMatch(html, /three columns|nine columns/);
   assert.equal((html.match(/<article class="tag-post">/g) || []).length, 2);
   assert.match(html, /<p class="lit tag-post__date"><time/);
-  assert.match(html, /<a class="tag-post__title" href="\/a\/">\s*A\s*<\/a>/);
+  // The link stays inline inside a block grid item, so its hover fill hugs
+  // the text instead of stretching across the whole title track.
+  assert.match(html, /<div class="tag-post__title">\s*<a href="\/a\/">\s*A\s*<\/a>\s*<\/div>/);
 });
 
 // ── random.ejs / footer.ejs ─────────────────────────────────────────

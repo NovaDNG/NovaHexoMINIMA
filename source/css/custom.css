@@ -1421,12 +1421,15 @@ a.footer-link:focus {
     transition: opacity 0.7s ease-in-out;
 }
 
-/* Optical alignment: the logo artwork starts 44 units into its 256-unit
-   canvas, so shift the image by that much of its own width to line the
-   artwork (not the transparent canvas) up with the text column. The
-   vertical rail centres the logo instead (reset below). */
-#logoLight, #logoDark {
-    translate: calc(-44 / 256 * 100%) 0;
+/* Optical alignment on phones, where the logo sits on the left edge of the
+   text column: the artwork starts 44 units into its 256-unit canvas, so
+   shift the image by that much of its own width. From 550px the photo
+   break-out rule centres the logo, and the artwork is centred in its
+   canvas, so no offset is needed there. */
+@media (max-width: 549px) {
+    #logoLight, #logoDark {
+        translate: calc(-44 / 256 * 100%) 0;
+    }
 }
 
 /* Light mode: show light logo */
@@ -1604,7 +1607,6 @@ html.darkmode #logoDark {
     }
     #pheader.pheader #logoLight,
     #pheader.pheader #logoDark {
-        translate: none;
         width: 2.08125rem;
         max-width: none;
         height: auto;
