@@ -507,6 +507,7 @@ h2.all-posts-heading {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    gap: var(--space-xl); /* was .mr on the "Recent" link */
 }
 
 .pagination-list > li {
@@ -1132,6 +1133,28 @@ html.darkmode body li p code {
     background-color: rgb(65, 65, 65);
 }
 
+/* Tag page post list: date | title in two tracks (Skeleton's three + nine
+   columns plus gutter overflowed to 118% and wrapped, with .lit's -12px
+   bottom pulling the title up). Stacks below 550px. */
+.tag-post {
+    display: grid;
+    grid-template-columns: 1fr;
+    row-gap: var(--space-3xs);
+    margin-bottom: var(--space-md); /* = index.ejs post rows (.mb-3) */
+}
+
+.tag-post__date {
+    margin: 0;
+}
+
+@media (min-width: 550px) {
+    .tag-post {
+        grid-template-columns: 22% 1fr; /* Skeleton three-column track */
+        column-gap: 4%;                  /* Skeleton gutter */
+        align-items: baseline;
+    }
+}
+
 /* Tag pill links on post/archive pages */
 .tag-link {
     margin-right: 10px;
@@ -1252,9 +1275,11 @@ body:not(:has(#pheader)) #footer:last-child {
     font-weight: 600;
 }
 
-/* Social icon row in the footer */
+/* Social icon row in the footer: the flex gap alone spaces every link, and
+   align-items centres them on the "Made with" line */
 .posisi {
     display: flex;
+    align-items: center;
     gap: var(--space-md-tight) 0.625rem;
 }
 
@@ -1593,13 +1618,6 @@ html.darkmode #logoDark {
     font-weight: 700;
 }
 
-.depth-breadcrumb__sep {
-    margin: 0 var(--space-xs);
-    opacity: 0.67;
-    font-family: "Berkeley Mono", -apple-system, BlinkMacSystemFont, monospace;
-    font-weight: 600;
-}
-
 .depth-breadcrumb__current {
     opacity: 0.56;
 }
@@ -1673,7 +1691,9 @@ details:not(.tategaki-content details) > audio:last-child {
     display: block;
 }
 
-details:not(.tategaki-content details) > :last-child:not(:has(img[data-gallery], img[alt~="_gallery"])) {
+/* :where() keeps this at (0,1,1) so a page modifier on the last child
+   (e.g. .yoi-starter-audio:last-child) still sets its own gap. */
+details:where(:not(.tategaki-content details)) > :last-child:where(:not(:has(img[data-gallery], img[alt~="_gallery"]))) {
     margin-bottom: var(--space-lg);
 }
 
@@ -2082,11 +2102,14 @@ html.darkmode .yoi-inline-panel {
     box-shadow: inset 0 4px 8px -2px rgba(0, 123, 187, 0.12), inset 0 -2px 2px -1px rgba(0, 123, 187, 0.12);
 }
 
-.trans p:has(a.yoi-inline-panel-open-link) {
+/* The block the panel opens under (any insertion block either embed script
+   uses) sits flush on it; the block after gets 1em, except headings, which
+   keep their own --space-2xl start margin. */
+.trans :where(p, li, blockquote, h3, h4, h5, h6, summary, center):has(a.yoi-inline-panel-open-link) {
     margin-bottom: 0;
 }
 
-.trans .yoi-inline-panel-following {
+.trans .yoi-inline-panel-following:not(h1, h2, h3, h4, h5, h6) {
     margin-top: 1em;
 }
 
@@ -2096,10 +2119,16 @@ html.darkmode .yoi-inline-panel {
 
 .random-frame {
     /* No top margin: what precedes it (the header's <hr> on /random, the
-       h3 on 404) already supplies the standard --space-lg, and the header's
-       floated column keeps that margin from collapsing with this one. */
-    margin-block: 0 var(--space-md);
+       h2 on 404) already supplies the standard --space-lg, and the header's
+       floated column keeps that margin from collapsing with this one. The
+       bottom margin replaces the old <br /> spacer on /random. */
+    margin-block: 0 var(--space-lg);
     text-align: center; /* centers the inline <img> inside the block-level <a> */
+}
+
+/* Space before the random verse (replaces the second <br /> on /random) */
+#random-verse {
+    margin-top: var(--space-lg);
 }
 
 .random-frame__img {

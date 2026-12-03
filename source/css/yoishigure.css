@@ -358,7 +358,7 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
         box-shadow 0.2s ease-in;
 }
 
-@media (min-width: 551px) {
+@media (min-width: 550px) {
     .yoi-float-nav.yoi--booting {
         opacity: 0;
         visibility: hidden;
@@ -373,7 +373,7 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
     max-height: calc(100dvh - var(--space-3xl));
 }
 
-@media (min-width: 551px) {
+@media (min-width: 550px) {
     .yoi-float-nav.yoi--desktop-collapsed,
     .yoi-float-nav:not(.yoi--desktop-open) {
         max-height: 10.5em;
@@ -731,7 +731,7 @@ html.darkmode .yoi-float-nav__search-input {
 }
 
 /* Mobile: nav collapses into a bottom sheet with a persistent bar strip */
-@media (max-width: 550px) {
+@media (max-width: 549px) {
     html:has(.yoi-float-nav) {
         scroll-padding-bottom: max(3.5rem, calc(2.75rem + env(safe-area-inset-bottom)));
     }
@@ -782,9 +782,12 @@ html.darkmode .yoi-float-nav__search-input {
         display: block;
     }
 
+    /* Exactly the bar's height, so the bar's overflow: hidden never clips it */
     .yoi-float-nav__theme {
         font-size: 1.5rem;
-        padding: 1em;
+        padding-block: 0;
+        padding-inline: 1em;
+        block-size: 2.75rem;
     }
 
     /* Show toggle buttons on mobile */

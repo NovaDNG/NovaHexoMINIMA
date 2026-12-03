@@ -57,13 +57,27 @@ function restoreDetails(str) {
 }
 
 var columns = [];
+/* An *** with nothing after it before the next ### (a section divider in the
+   Markdown) would become an empty bare column — a blank gap in landscape. It
+   is dropped, and the next column is marked "ruled" so portrait still draws
+   the divider above it. */
+var ruleNext = false;
+function pushColumn(col) {
+  if ((col.type === 'bare' || col.type === 'archived-bare') && !col.body.trim()) {
+    ruleNext = true;
+    return;
+  }
+  col.ruled = ruleNext;
+  ruleNext = false;
+  columns.push(col);
+}
 rawChunks.forEach(function(chunk) {
   if (!chunk.trim()) return;
   var embedCount = (chunk.match(/data-flickr-embed/g) || []).length;
   var h3Match = chunk.match(/^<h3[^>]*>([\s\S]*?)<\/h3>/i);
   if (h3Match) {
     /* Labeled column: extract label text, body is everything after </h3> */
-    columns.push({
+    pushColumn({
       type: 'labeled',
       label: h3Match[1],
       body: restoreDetails(chunk.slice(h3Match[0].length)),
@@ -72,7 +86,7 @@ rawChunks.forEach(function(chunk) {
   } else {
     /* Bare column: strip the leading <hr> tag, rest is body */
     var hrMatch = chunk.match(/^<hr[^>]*\/?>/i);
-    columns.push({
+    pushColumn({
       type: 'bare',
       body: restoreDetails(chunk.slice(hrMatch ? hrMatch[0].length : 0)),
       doubleEmbed: embedCount >= 2
@@ -94,7 +108,7 @@ if (archiveChunks.length > 0) {
   /* Split archive into chunks using same rules as main content */
   var archiveRaw = archiveHtml.split(/(?=<h3[\s>])|(?=<hr[\s\/>])|(?=<hr>)/i);
 
-  /* Add toggle column */
+  /* Add toggle column (a pending divider carries over to the first archived column) */
   columns.push({ type: 'archive-toggle' });
 
   /* Add archive columns */
@@ -103,7 +117,7 @@ if (archiveChunks.length > 0) {
     var embedCount = (chunk.match(/data-flickr-embed/g) || []).length;
     var h3Match = chunk.match(/^<h3[^>]*>([\s\S]*?)<\/h3>/i);
     if (h3Match) {
-      columns.push({
+      pushColumn({
         type: 'archived',
         label: h3Match[1],
         body: restoreDetails(chunk.slice(h3Match[0].length)),
@@ -111,7 +125,7 @@ if (archiveChunks.length > 0) {
       });
     } else {
       var hrMatch = chunk.match(/^<hr[^>]*\/?>/i);
-      columns.push({
+      pushColumn({
         type: 'archived-bare',
         body: restoreDetails(chunk.slice(hrMatch ? hrMatch[0].length : 0)),
         doubleEmbed: embedCount >= 2
@@ -129,12 +143,12 @@ if (archiveChunks.length > 0) {
 <div class="hcol-scroll<%= page.wide_columns ? ' hcol-scroll--wide' : '' %>">
 <% columns.forEach(function(col) { %>
   <% if (col.type === 'labeled') { %>
-  <div class="hcol-group">
+  <div class="hcol-group<%= col.ruled ? ' hcol-group--ruled' : '' %>">
     <h2 class="hcol-label"><%- col.label %></h2>
     <div class="hcol-body<%= col.doubleEmbed ? ' hcol-body--double' : '' %>"><%- col.body %></div>
   </div>
   <% } else if (col.type === 'bare') { %>
-  <div class="hcol-group hcol-group--bare">
+  <div class="hcol-group hcol-group--bare<%= col.ruled ? ' hcol-group--ruled' : '' %>">
     <div class="hcol-body<%= col.doubleEmbed ? ' hcol-body--double' : '' %>"><%- col.body %></div>
   </div>
   <% } else if (col.type === 'archive-toggle') { %>
@@ -142,7 +156,7 @@ if (archiveChunks.length > 0) {
     <span class="hcol-label">ARCHIVE</span>
   </button>
   <% } else if (col.type === 'archived' || col.type === 'archived-bare') { %>
-  <div class="hcol-group<%= col.type === 'archived-bare' ? ' hcol-group--bare' : '' %> hcol-group--archived">
+  <div class="hcol-group<%= col.type === 'archived-bare' ? ' hcol-group--bare' : '' %><%= col.ruled ? ' hcol-group--ruled' : '' %> hcol-group--archived">
     <% if (col.type === 'archived') { %>
     <h2 class="hcol-label"><%- col.label %></h2>
     <% } %>

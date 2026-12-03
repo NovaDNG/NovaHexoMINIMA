@@ -317,6 +317,14 @@ ${cssLinks}
       if (!supportsInterpolateSize) {
         void panel.offsetHeight;
       }
+      // calc(50% - 50vw) assumes a centered containing block. Inside a list
+      // item or blockquote the panel's box is offset, so correct it (same as
+      // yoishigure_embed_preview.ejs).
+      const panelLeft = panel.getBoundingClientRect().left;
+      if (panelLeft !== 0) {
+        const currentML = parseFloat(getComputedStyle(panel).marginLeft) || 0;
+        panel.style.marginLeft = Math.round(currentML - panelLeft) + 'px';
+      }
 
       link.classList.add('yoi-inline-panel-open-link');
       const followingSibling = panel.nextElementSibling;

@@ -14,7 +14,7 @@ pre[class*="language-"].line-numbers > code {
   pointer-events: none;
   top: 0;
   font-size: 100%;
-  left: -3.8em;
+  left: -3em; /* = the pre's 3em padding-left: the gutter starts at its edge */
   width: 3em; /* works for line-numbers below 1000 lines */
   letter-spacing: -1px;
   border-right: 1px solid #999;

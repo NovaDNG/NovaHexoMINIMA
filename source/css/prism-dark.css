@@ -38,7 +38,8 @@ code[class*="language-"] *::selection {
 
 pre[class*="language-"] {
   padding: 1em;
-  margin: 0.5em 0;
+  margin-block: var(--space-md);
+  margin-inline: 0;
   overflow: auto;
   background: #292929;
 }

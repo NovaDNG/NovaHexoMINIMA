@@ -18,7 +18,9 @@
   color: currentColor;
 }
 
-.hcol-group--bare::before {
+/* Ruled: a dropped empty *** column's divider, drawn above the next group */
+.hcol-group--bare::before,
+.hcol-group--ruled::before {
   content: '';
   display: block;
   background: radial-gradient(#919191 .5px, transparent 1px) 0 0 / 3px 3px, var(--dynamic-bg-color, transparent);
@@ -157,7 +159,7 @@
     flex-shrink: 0;
     padding: 2px 0 0 0;
     line-height: 1;
-    margin-top: 0;
+    margin: 0; /* as .archive-year-label; the portrait 0.5em bottom must not leak */
     text-wrap: nowrap;
   }
 
@@ -174,8 +176,9 @@
     padding-inline: var(--space-md);
   }
 
-  /* Bare column: suppress the portrait ::before divider */
-  .hcol-group--bare::before {
+  /* Bare/ruled column: suppress the portrait ::before divider */
+  .hcol-group--bare::before,
+  .hcol-group--ruled::before {
     display: none;
   }
 
@@ -184,17 +187,31 @@
     max-width: 100vw;
   }
 
-  /* Reset the global break-out media rules inside wide columns.
+  /* Reset the global break-out media rules inside every column.
      The break-out (left:50%/transform) is designed for single-column pages;
      inside a horizontally-scrolling hcol-body it overflows the column. */
+  .hcol-body img:not(.icon),
+  .hcol-body video,
+  .hcol-body iframe:not(.giscus-frame):not(.giscus),
+  .hcol-body embed,
+  .hcol-body object {
+    position: static !important;
+    left: auto !important;
+    transform: none !important;
+  }
+
+  /* Normal columns: media fit the column (the break-out's min(120%, 100vw)
+     cap would spill past it) */
+  .hcol-scroll:not(.hcol-scroll--wide) .hcol-body :is(img:not(.icon), video, iframe:not(.giscus-frame):not(.giscus), embed, object) {
+    max-width: 100% !important;
+  }
+
+  /* Wide columns: media sized against the viewport */
   .hcol-scroll--wide .hcol-body img:not(.icon),
   .hcol-scroll--wide .hcol-body video,
   .hcol-scroll--wide .hcol-body iframe:not(.giscus-frame):not(.giscus),
   .hcol-scroll--wide .hcol-body embed,
   .hcol-scroll--wide .hcol-body object {
-    position: static !important;
-    left: auto !important;
-    transform: none !important;
     max-width: 95vw;
     max-height: 90vh;
     max-height: 90dvh;
@@ -221,8 +238,8 @@
     width: min(calc(var(--img-w) * 1px), 95vw, calc(90dvh * var(--img-w) / var(--img-h))) !important;
   }
 
-  /* Reset the gallery-paragraph full-bleed positioning inside wide columns */
-  .hcol-scroll--wide .hcol-body p:has(img[data-gallery], img[alt~="_gallery"]) {
+  /* Reset the gallery-paragraph full-bleed positioning inside every column */
+  .hcol-body p:has(img[data-gallery], img[alt~="_gallery"]) {
     position: static;
     left: auto;
     translate: none;
