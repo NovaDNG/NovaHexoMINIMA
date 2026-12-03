@@ -1115,6 +1115,13 @@ iframe[src*="embed.music.apple.com"] {
     border-radius: 10px;
 }
 
+/* No UA "2px inset" frame on embeds: replaces the obsolete frameborder="0"
+   attribute, which the content no longer carries. Zero specificity, so any
+   rule that wants a border still sets one. */
+:where(iframe) {
+    border: 0;
+}
+
 /* Content-flow embeds (video/music iframes, <audio>) take a paragraph's block
    rhythm instead of trailing <br/> spacers. Zero specificity, so embed-
    specific rules (tategaki flow gap, inline panels, starter audio) win. */
