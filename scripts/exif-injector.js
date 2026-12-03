@@ -131,7 +131,10 @@ const PAIR_ITEM = `<div\\b([^>]*)>\\s*(<img\\b${IMG_ATTRS}\\s*\\/?>)\\s*<\\/div>
 const PAIR_RE = new RegExp(`<div\\b([^>]*)>((?:\\s*${PAIR_ITEM}){2,})\\s*<\\/div>`, 'g');
 const PAIR_ITEM_RE = new RegExp(PAIR_ITEM, 'g');
 
+// A full-width photo row: the .photo-row--full utility class (custom.css), or
+// a legacy hand-written inline flex style at 100vw.
 function isFullWidthFlex(divAttrs) {
+  if (/(?:^|\s)photo-row--full(?:\s|$)/.test(getAttr(divAttrs, 'class'))) return true;
   const style = getAttr(divAttrs, 'style');
   return /\bdisplay:\s*flex\b/.test(style) && /\bwidth:\s*100vw\b/.test(style);
 }

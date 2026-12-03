@@ -210,6 +210,18 @@ test('processPairs: existing class on the row is kept', () => {
   assert.ok(processPairs(html, PAIR_EXIF).includes('class="exif-pair row"'));
 });
 
+test('processPairs: class-based full-width row (.photo-row--full) is a pair', () => {
+  const html = pairHtml().replace(PAIR_ROW, '<div class="photo-row photo-row--full">');
+  const result = processPairs(html, PAIR_EXIF);
+  assert.ok(result.includes('<div class="exif-pair photo-row photo-row--full">'), 'row tagged, classes kept');
+  assert.ok(result.includes('exif-pair-left') && result.includes('exif-pair-right'));
+});
+
+test('processPairs: in-container .photo-row (not full width) is skipped', () => {
+  const html = pairHtml().replace(PAIR_ROW, '<div class="photo-row">');
+  assert.equal(processPairs(html, PAIR_EXIF), html);
+});
+
 // ── duo panel: one EXIF panel for side-by-side photos ────
 const DUO = (l, r, kind) => `<div class="exif-duo exif-duo--${kind}">` +
   (l ? `<small class="exif-duo__l">${l}</small>` : '') + (r ? `<small class="exif-duo__r">${r}</small>` : '') + '</div>';

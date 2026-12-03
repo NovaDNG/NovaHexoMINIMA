@@ -836,8 +836,37 @@ p:hover > .exif { opacity: 1; }
    wrapper div anchors its label in the photo's outer top corner, revealed
    by the cut. */
 .exif-pair,
-.container :where(div[style*="flex"]:has(> div > img)) {
+.container :where(.photo-row, div[style*="flex"]:has(> div > img)) {
     margin-bottom: var(--space-media);
+}
+
+/* Side-by-side photo rows in Markdown: <div class="photo-row …"> holding one
+   <div style="flex: 1"> per photo (exif-injector tags full-width rows
+   .exif-pair). Photos keep their inline width: 100% — the global break-out
+   rule would otherwise out-rank a class rule here.
+     --full   breaks out to the full viewport width (as other full-bleed media)
+     --tight  no gap: for photos whose own transparent padding is the spacing
+     --wrap   wraps onto two lines when the photos can't fit side by side */
+.photo-row {
+    display: flex;
+    gap: var(--space-media);
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.photo-row--full {
+    width: 100vw;
+    max-inline-size: 100vw;
+    margin-inline: calc(50% - 50vw);
+}
+
+.photo-row--tight {
+    gap: 0;
+}
+
+.photo-row--wrap {
+    flex-wrap: wrap;
+    justify-content: space-around;
 }
 .exif-pair > div { position: relative; }
 .exif-pair-left  { right: calc(100% - 6.25em); text-align: right; }
@@ -1080,6 +1109,14 @@ a[data-flickr-embed] > .flickr-embed-frame,
 iframe[src*="embed.music.apple.com"] {
     color-scheme: light dark;
     border-radius: 10px;
+}
+
+/* Content-flow embeds (video/music iframes, <audio>) take a paragraph's block
+   rhythm instead of trailing <br/> spacers. Zero specificity, so embed-
+   specific rules (tategaki flow gap, inline panels, starter audio) win. */
+:where(.trans > :is(iframe, audio):not(.giscus-frame, .yoi-inline-panel__frame, .flickr-embed-frame, [id^="twitter-widget-"])) {
+    display: block;
+    margin-block: var(--space-md);
 }
 
 /* Center Twitter embeds when they don't fill the container */
