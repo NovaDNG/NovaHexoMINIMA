@@ -529,10 +529,14 @@ h2.all-posts-heading {
     inset: -5px -6px;
 }
 
+/* Touch: the 44px tap target is an invisible ::after around the switch, not
+   a bigger box — a 44px box would centre the glyph 10px in from the text
+   column and 7px below the site title. */
 @media (pointer: coarse) {
-    .theme-toggle {
-        min-inline-size: 44px;
-        min-block-size: 44px;
+    .theme-toggle::after {
+        content: "";
+        position: absolute;
+        inset: -10px;
     }
 
     .nav-list a::after,
@@ -1317,15 +1321,16 @@ body:not(:has(#pheader)) #footer:last-child {
 .posisi {
     display: flex;
     align-items: center;
-    gap: var(--space-md-tight) 0.625rem;
+    gap: var(--space-md-tight) var(--space-md);
 }
 
+/* The link box hugs its 18px icon so the first icon lines up with the text
+   column; the tap target (24px, 44px on touch) is the invisible ::after. */
 a.footer-link {
     position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-inline-size: 24px;
     min-block-size: 24px;
     text-decoration: none;
 }
@@ -1333,17 +1338,23 @@ a.footer-link {
 a.footer-link::after {
     content: "";
     position: absolute;
-    inset: -4px;
+    inset: -4px -3px;
+}
+
+/* …except the Hexo icon inside the "Made with" sentence: there the 24px box
+   is what spaces the icon from the words around it. */
+#madewith a.footer-link {
+    min-inline-size: 24px;
 }
 
 @media (pointer: coarse) {
-    a.footer-link {
-        min-inline-size: 44px;
-        min-block-size: 44px;
+    /* 36px between icons = 13px of tap area each side + 10px clear */
+    .posisi {
+        column-gap: 2.25rem;
     }
 
     a.footer-link::after {
-        inset: -10px;
+        inset: -10px -13px;
     }
 }
 
@@ -1393,6 +1404,14 @@ a.footer-link:focus {
     max-width: 128px;
     height: auto;
     transition: opacity 0.7s ease-in-out;
+}
+
+/* Optical alignment: the logo artwork starts 44 units into its 256-unit
+   canvas, so shift the image by that much of its own width to line the
+   artwork (not the transparent canvas) up with the text column. The
+   vertical rail centres the logo instead (reset below). */
+#logoLight, #logoDark {
+    translate: calc(-44 / 256 * 100%) 0;
 }
 
 /* Light mode: show light logo */
@@ -1566,6 +1585,7 @@ html.darkmode #logoDark {
     }
     #pheader.pheader #logoLight,
     #pheader.pheader #logoDark {
+        translate: none;
         width: 2.08125rem;
         max-width: none;
         height: auto;

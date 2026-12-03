@@ -329,6 +329,15 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
    YOISHIGURE — FLOAT NAV (desktop sidebar / mobile bottom sheet)
    ============================================================ */
 
+/* 550–831px: the fixed 56px rail would sit over the right edge of the text
+   column (the container's own 32px gutter is narrower), so reserve room for
+   it. From 832px the centred 768px container clears it by --space-sm. */
+@media (min-width: 550px) and (max-width: 831px) {
+    body.page-yoishigure:has(.yoi-float-nav) .container {
+        padding-right: calc(56px + var(--space-sm));
+    }
+}
+
 /* Desktop: right-side collapsed rail expands leftward */
 .yoi-float-nav {
     --yoi-nav-rail-width: 56px;
@@ -529,6 +538,7 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
 }
 
 .yoi-float-nav__theme-btn {
+    position: relative;
     cursor: pointer;
     user-select: none;
     display: inline-flex;
@@ -550,10 +560,14 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
     line-height: 1;
 }
 
+/* Touch: 44px tap target via an invisible ::after. Growing the button box
+   instead pushed 快速導覽 20px down, past the collapsed rail's 10.5em
+   max-height, clipping its bottom padding. */
 @media (pointer: coarse) {
-    .yoi-float-nav__theme-btn {
-        min-inline-size: 44px;
-        min-block-size: 44px;
+    .yoi-float-nav__theme-btn::after {
+        content: "";
+        position: absolute;
+        inset: -10px;
     }
 }
 
