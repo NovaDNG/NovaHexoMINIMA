@@ -1746,9 +1746,18 @@ body.page-yoishigure details:not(.tategaki-content details)::details-content {
     --details-shadow-color: rgba(0, 123, 187, 0.12);
 }
 
+/* The gap below sits on <details> itself, which exists open or closed: a
+   closed panel's ::details-content collapses to 0 with its margins, so the
+   summary would touch the next paragraph. One paragraph gap (p is 1em) either
+   way, so no trailing <br/> spacer is needed. :where() keeps it at (0,0,1)
+   so a panel class (.yoi-starter-details) still sets its own gap. */
+details:where(:not(.tategaki-content details)) {
+    margin-bottom: 1em;
+}
+
 details:not(.tategaki-content details)[open]::details-content {
     block-size: auto;
-    margin-block: 1em;
+    margin-block: 1em 0;
 }
 
 details:not(.tategaki-content details):not([open])::details-content {
