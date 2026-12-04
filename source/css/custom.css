@@ -1786,7 +1786,7 @@ details:not(.tategaki-content details) > audio:last-child {
 }
 
 /* :where() keeps this at (0,1,1) so a page modifier on the last child
-   (e.g. .yoi-starter-audio:last-child) still sets its own gap. */
+   can still set its own gap. */
 details:where(:not(.tategaki-content details)) > :last-child:where(:not(:has(img[data-gallery], img[alt~="_gallery"]))) {
     margin-bottom: var(--space-lg);
 }
@@ -2131,8 +2131,10 @@ details:where(:not(.tategaki-content details)) > :last-child:where(:not(:has(img
     position: relative;
     width: 100vw;
     max-width: 100vw;
-    margin-top: 1em;
-    margin-bottom: 1em;
+    /* Closed: no margins either, so a collapsed panel takes no space at all
+       and its removal shifts nothing. The 1em gaps grow with the height and
+       collapse with the block above, giving max(its own gap, 1em). */
+    margin-block: 0;
     margin-left: calc(50% - 50vw);
     box-sizing: border-box;
     background: #DADAD8;
@@ -2141,7 +2143,13 @@ details:where(:not(.tategaki-content details)) > :last-child:where(:not(:has(img
         inset 0 -2px 4px -1px rgba(0, 123, 187, 0.12);
     overflow: hidden;
     height: 0;
-    transition: height 0.2s ease-in;
+    transition:
+        height 0.2s ease-in,
+        margin-block 0.2s ease-in;
+}
+
+.yoi-inline-panel.is-loaded {
+    margin-block: 1em;
 }
 
 @supports (interpolate-size: allow-keywords) {
@@ -2151,7 +2159,8 @@ details:where(:not(.tategaki-content details)) > :last-child:where(:not(:has(img
         block-size: 0;
         transition:
             block-size 0.2s ease-in,
-            height 0.2s ease-in;
+            height 0.2s ease-in,
+            margin-block 0.2s ease-in;
     }
 
     .yoi-inline-panel.is-loaded {
@@ -2196,16 +2205,11 @@ html.darkmode .yoi-inline-panel {
     box-shadow: inset 0 4px 8px -2px rgba(0, 123, 187, 0.12), inset 0 -2px 2px -1px rgba(0, 123, 187, 0.12);
 }
 
-/* The block the panel opens under (any insertion block either embed script
-   uses) sits flush on it; the block after gets 1em, except headings, which
-   keep their own --space-2xl start margin. */
-.trans :where(p, li, blockquote, h3, h4, h5, h6, summary, center):has(a.yoi-inline-panel-open-link) {
-    margin-bottom: 0;
-}
-
-.trans .yoi-inline-panel-following:not(h1, h2, h3, h4, h5, h6) {
-    margin-top: 1em;
-}
+/* No margins keyed to .yoi-inline-panel-open-link / -following: the embed
+   scripts remove those classes when the collapse STARTS, so a margin tied to
+   them snaps while the height is still animating (the random verse's 2rem
+   came back in one frame, a 15px jump). The panel's own animated margins
+   collapse with its neighbours instead. */
 
 /* ============================================================
    RANDOM FRAME (/random and /404)

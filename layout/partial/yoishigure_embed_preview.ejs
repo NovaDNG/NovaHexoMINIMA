@@ -206,9 +206,10 @@ document.querySelectorAll('a[href]').forEach(function(a) {
     }
 
     function collapseAndRemove(panel, link) {
-      if (supportsInterpolateSize) {
-        panel.classList.remove('is-loaded');
-      } else {
+      // On every path: dropping is-loaded animates the panel's margins (and the
+      // frame's opacity) back to 0 alongside the height.
+      panel.classList.remove('is-loaded');
+      if (!supportsInterpolateSize) {
         const startH = panel.getBoundingClientRect().height;
         panel.style.height = startH + 'px';
         void panel.offsetHeight; // force reflow so the explicit height is registered
@@ -223,9 +224,13 @@ document.querySelectorAll('a[href]').forEach(function(a) {
         removed = true;
         panel.remove();
       };
-      panel.addEventListener('transitionend', e => {
-        if (e.propertyName === 'height' || e.propertyName === 'block-size') finalize();
-      }, { once: true });
+      // Not { once: true }: margin-block and the frame's opacity also end
+      // transitions here, and whichever came first would consume the listener.
+      panel.addEventListener('transitionend', function onEnd(e) {
+        if (e.target !== panel || (e.propertyName !== 'height' && e.propertyName !== 'block-size')) return;
+        panel.removeEventListener('transitionend', onEnd);
+        finalize();
+      });
       setTimeout(finalize, ANIM_SAFETY_MS);
     }
 
@@ -302,9 +307,11 @@ document.querySelectorAll('a[href]').forEach(function(a) {
                 panel.style.height = 'auto';
                 panel.dataset.heightLocked = 'false';
               };
-              panel.addEventListener('transitionend', e => {
-                if (e.propertyName === 'height') unlock();
-              }, { once: true });
+              panel.addEventListener('transitionend', function onEnd(e) {
+                if (e.target !== panel || e.propertyName !== 'height') return;
+                panel.removeEventListener('transitionend', onEnd);
+                unlock();
+              });
               setTimeout(unlock, ANIM_SAFETY_MS);
             }
 

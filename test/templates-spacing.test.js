@@ -96,3 +96,12 @@ test('float nav: mobile ≤549px / desktop ≥550px in CSS and JS (no 550px over
 test('post embed panel corrects its full-bleed offset like the Yoishigure one', () => {
   assert.match(src('partial/post_embed_preview.ejs'), /panel\.style\.marginLeft = Math\.round\(currentML - panelLeft\) \+ 'px'/);
 });
+
+test('inline panels: collapse drops is-loaded on every path; transitionend filtered to the panel height', () => {
+  for (const f of ['partial/yoishigure_embed_preview.ejs', 'partial/post_embed_preview.ejs']) {
+    const t = src(f);
+    const body = t.slice(t.indexOf('function collapseAndRemove'), t.indexOf('async function openOrSwitch'));
+    assert.match(body, /^\s{6}panel\.classList\.remove\('is-loaded'\);/m, `${f}: margins animate back in the fallback too`);
+    assert.doesNotMatch(t, /addEventListener\('transitionend'[^)]*\{ once: true \}/, `${f}: margin/opacity transitionend must not consume the listener`);
+  }
+});
