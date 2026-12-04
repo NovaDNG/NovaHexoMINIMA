@@ -618,6 +618,13 @@ img.img-loaded:not(.noshadow) {
     box-shadow: var(--shadow-default);
 }
 
+/* A noshadow image (screenshot, cut-out) directly above its centred caption:
+   no paragraph gap, as the image's own transparent edge already separates
+   them. Photos with shadows keep the gap. */
+.container p:has(> img.noshadow, > a > img.noshadow):has(+ p.text-center) {
+    margin-bottom: 0;
+}
+
 p[data-mt] {
     margin-top: var(--space-rail);
 }
