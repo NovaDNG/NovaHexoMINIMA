@@ -281,6 +281,15 @@ blockquote {
     text-wrap: pretty;
 }
 
+/* CJK sets on a character grid, so lines should run flush to the measure.
+   WebKit's pretty balances the whole paragraph and pulls every line in by a
+   character or two (a ragged ~35px right margin on phones), so CJK prose
+   keeps plain wrapping. Keyed to the element's own language, so an English
+   paragraph on a Chinese page stays pretty. */
+:is(p, li, blockquote):is(:lang(zh), :lang(ja)) {
+    text-wrap: wrap;
+}
+
 h1 {
     font-size: 2.125rem;
     line-height: 1.2;
