@@ -2211,6 +2211,20 @@ html.darkmode .yoi-inline-panel {
    came back in one frame, a 15px jump). The panel's own animated margins
    collapse with its neighbours instead. */
 
+/* Every panel sits 1em under the block it opens from, even one with a bigger
+   gap of its own (random verse 2rem, headings). Keyed to is-loaded, which is
+   toggled exactly when the height animates, and eased on the same timing, so
+   the gap glides from the block's own value to 1em and back. 1em, not 0: the
+   gap is max(block, panel) while both animate, and 0 would dip a normal
+   paragraph's gap to ~8.6px halfway. */
+.trans :where(p, li, blockquote, h3, h4, h5, h6, summary, center):has(+ .yoi-inline-panel) {
+    transition: margin-bottom 0.2s ease-in;
+}
+
+.trans :where(p, li, blockquote, h3, h4, h5, h6, summary, center):has(+ .yoi-inline-panel.is-loaded) {
+    margin-bottom: 1em;
+}
+
 /* ============================================================
    RANDOM FRAME (/random and /404)
    ============================================================ */
