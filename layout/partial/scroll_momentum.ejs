@@ -43,4 +43,24 @@
       }
     };
   };
+
+  // ←/→ drive a horizontal scroller with the same momentum as the wheel.
+  // Native arrows scroll whatever holds focus, and a click in the content
+  // focuses <main> (the skip-link target), whose scroller is the page, so
+  // ←/→ did nothing. Modified keys (Alt/Cmd+← = Back), form fields and media
+  // players keep their own arrows; a scroller that is off screen is left alone.
+  window.bindArrowKeyScroll = function (el, addVelocity, isOff) {
+    document.addEventListener('keydown', function (event) {
+      var dir = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+      if (!dir || event.defaultPrevented || isOff()) return;
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      var t = event.target;
+      if (t.isContentEditable || (t.closest && t.closest('input, textarea, select, audio, video'))) return;
+      if (el.scrollWidth - el.clientWidth <= 0) return;
+      var r = el.getBoundingClientRect();
+      if (r.bottom <= 0 || r.top >= window.innerHeight) return;
+      event.preventDefault();
+      addVelocity(dir * 12); // ≈100px per press with the momentum friction
+    });
+  };
 </script>

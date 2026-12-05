@@ -129,6 +129,13 @@ html.darkmode body {
     outline-offset: 2px;
 }
 
+/* <main tabindex="-1"> is only the skip link's landing spot, not a control.
+   A click anywhere in the content focuses it, and Chrome turns that into
+   :focus-visible on the next keypress, outlining the whole column. */
+#main-content:focus {
+    outline: none;
+}
+
 /* Visually hidden utilities & skip link */
 .visually-hidden,
 .visually-hidden-focusable:not(:focus):not(:focus-within) {

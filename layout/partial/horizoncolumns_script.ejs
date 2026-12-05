@@ -48,6 +48,8 @@
         event.preventDefault();
         addVelocity(event.deltaY);
       }, { passive: false });
+
+      window.bindArrowKeyScroll(hcolScroll, addVelocity, function () { return portraitQuery.matches; });
     }
   })();
 </script>

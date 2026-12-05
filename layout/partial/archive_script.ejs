@@ -34,6 +34,7 @@
         event.preventDefault();
         addVelocity(event.deltaY);
       }, { passive: false });
+      window.bindArrowKeyScroll(archiveScroll, addVelocity, function () { return portraitQuery.matches; });
     }
   })();
 </script>

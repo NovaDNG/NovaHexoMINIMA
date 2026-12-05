@@ -26,6 +26,22 @@ body.page-yoishigure:not(.page-yoishigure-sub) .trans strong {
     margin-bottom: 2rem;
 }
 
+/* .container p: outranks skeleton.css's `text-wrap: wrap` for zh/ja prose. */
+.container p.yoi-random-verse {
+    text-wrap: balance;
+}
+
+/* Full viewport width, like _xpan photos. Margins rather than transform, and
+   inline only, so the vertical gaps (and their transition) are untouched. */
+@media (min-width: 550px) {
+    .container p.yoi-random-verse {
+        width: 100vw;
+        margin-inline: calc(50% - 50vw);
+        padding-inline: 32px;
+        box-sizing: border-box;
+    }
+}
+
 .yoi-accent-summary {
     color: #007bbb;
 }

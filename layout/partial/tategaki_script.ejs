@@ -310,6 +310,12 @@
         updateEdgeFadeState();
       }, { passive: false });
 
+      // ← moves on through the text (the view slides left), → back. The scroll
+      // listener above marks userInteracted, so realignment won't undo it.
+      if (window.bindArrowKeyScroll) {
+        window.bindArrowKeyScroll(el, addVelocity, function () { return mobileQuery.matches; });
+      }
+
       // -----------------------------------------------------------------------
       // Dynamic height: measure content to minimize text wrapping.
       // In vertical-rl the container height controls column length.
@@ -326,6 +332,12 @@
         // max-content inline size individually and take the tallest one.
         // (Using max-content on the whole container is unreliable — its
         //  resolved value can differ from the max of its children.)
+        // Unrolling a child into one long column narrows the text for a
+        // moment, and the browser clamps scrollLeft to that smaller range: a
+        // reader still in the first ~1000px was thrown forward when this
+        // re-ran on window load. Keep the distance from the reading start
+        // (the right edge) and put it back once the height is settled.
+        var fromReadingStart = el.scrollWidth - el.clientWidth - el.scrollLeft;
         var children = content.children;
         var idealH = 0;
         for (var ci = 0; ci < children.length; ci++) {
@@ -338,20 +350,21 @@
 
         if (idealH <= 0) {
           el.style.removeProperty('height');
-          return;
+        } else {
+          var target = Math.ceil(idealH) + 32; // breathing room for scrollbar gutter
+
+          // In an embed iframe the parent page controls the frame size,
+          // so skip the viewport cap here to avoid a circular constraint.
+          var isEmbed = el.closest('.yoi-embed-root');
+          if (!isEmbed) {
+            var cap = Math.floor(window.innerHeight * 0.8);
+            target = Math.max(240, Math.min(target, cap));
+          }
+
+          el.style.height = target + 'px';
         }
 
-        var target = Math.ceil(idealH) + 32; // breathing room for scrollbar gutter
-
-        // In an embed iframe the parent page controls the frame size,
-        // so skip the viewport cap here to avoid a circular constraint.
-        var isEmbed = el.closest('.yoi-embed-root');
-        if (!isEmbed) {
-          var cap = Math.floor(window.innerHeight * 0.8);
-          target = Math.max(240, Math.min(target, cap));
-        }
-
-        el.style.height = target + 'px';
+        setProgrammaticScrollLeft(Math.max(0, el.scrollWidth - el.clientWidth - fromReadingStart));
       }
  
       // Shared initializer used by first paint and viewport mode changes.
