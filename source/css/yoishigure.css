@@ -36,8 +36,9 @@ body.page-yoishigure:not(.page-yoishigure-sub) .trans strong {
 @media (min-width: 550px) {
     .container p.yoi-random-verse {
         width: 100vw;
+        max-inline-size: 100vw;
         margin-inline: calc(50% - 50vw);
-        padding-inline: 32px;
+        padding-inline: var(--space-xl);
         box-sizing: border-box;
     }
 }
