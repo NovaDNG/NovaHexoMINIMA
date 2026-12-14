@@ -17,8 +17,6 @@
     const PRESET_HEIGHT_RATIO = 0.66;
     
     // Internal constants
-    const EMBED_FIT_DELAYS_AFTER_LOAD = [90, 240, 480];
-    const EMBED_FIT_DELAYS_AFTER_REVEAL = [120, 320, 680, 1200];
     const ANIM_SAFETY_MS = 280;
     const INSERT_BLOCK_SELECTOR = 'p, li, blockquote, h3, h4, summary, center';
     const supportsInterpolateSize = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('interpolate-size', 'allow-keywords');
@@ -68,8 +66,9 @@
       return true;
     }
 
-    function buildEmbedHtml(contentHtml, title, url, isFragment) {
-      const cssLinks = styleHrefs
+    function buildEmbedHtml(contentHtml, title, url, isFragment, extraStyles = []) {
+      const mergedStyles = [...new Set([...styleHrefs, ...(extraStyles || [])])];
+      const cssLinks = mergedStyles
         .map(href => `<link rel="stylesheet" href="${escapeHtml(href)}">`)
         .join('\n');
 
@@ -167,11 +166,13 @@ ${cssLinks}
 </html>`;
     }
 
-    function fetchPostContent(pathname, hash) {
+    function fetchPostContent(pathname, hash, { priority } = {}) {
       const cacheKey = pathname + (hash || '');
       if (prefetchCache.has(cacheKey)) return prefetchCache.get(cacheKey);
-      
-      const promise = fetch(pathname, { credentials: 'same-origin' })
+
+      const fetchOpts = { credentials: 'same-origin' };
+      if (priority) fetchOpts.priority = priority;
+      const promise = fetch(pathname, fetchOpts)
         .then(r => { if (!r.ok) throw new Error('fetch failed'); return r.text(); })
         .then(html => {
           const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -234,10 +235,15 @@ ${cssLinks}
             }
           }
           
+          const extraStyles = [...doc.querySelectorAll('link[rel="stylesheet"]')]
+            .map(l => l.getAttribute('href'))
+            .filter(Boolean);
+
           return {
             contentHtml: contentNodes.join(''),
             title: title,
-            lang: doc.documentElement ? doc.documentElement.getAttribute('lang') : ''
+            lang: doc.documentElement ? doc.documentElement.getAttribute('lang') : '',
+            extraStyles: extraStyles
           };
         });
       prefetchCache.set(cacheKey, promise);
@@ -299,6 +305,10 @@ ${cssLinks}
       const finalize = () => {
         if (removed) return;
         removed = true;
+        if (panel._resizeObserver) {
+          panel._resizeObserver.disconnect();
+          panel._resizeObserver = null;
+        }
         panel.remove();
       };
       // Not { once: true }: margin-block and the frame's opacity also end
@@ -345,11 +355,11 @@ ${cssLinks}
       openLink = link;
 
       try {
-        const { contentHtml, title, lang } = await fetchPostContent(url.pathname, url.hash);
+        const { contentHtml, title, lang, extraStyles } = await fetchPostContent(url.pathname, url.hash);
         if (token !== clickToken) return;
 
         const isFragment = !!url.hash;
-        const srcdoc = buildEmbedHtml(contentHtml, title || link.textContent || '', url.href, isFragment);
+        const srcdoc = buildEmbedHtml(contentHtml, title || link.textContent || '', url.href, isFragment, extraStyles);
 
         const presetHeight = Math.max(
           PRESET_HEIGHT_FLOOR,
@@ -388,15 +398,17 @@ ${cssLinks}
               });
               setTimeout(unlock, ANIM_SAFETY_MS);
             }
-
-            [...EMBED_FIT_DELAYS_AFTER_LOAD, ...EMBED_FIT_DELAYS_AFTER_REVEAL].forEach(d =>
-              setTimeout(() => {
-                if (token === clickToken) fitFrameHeightToContent(panel, iframe);
-              }, d)
-            );
           };
 
           const frameDoc = iframe.contentDocument;
+          if (frameDoc && typeof ResizeObserver === 'function') {
+            const ro = new ResizeObserver(() => {
+              if (token !== clickToken) return;
+              fitFrameHeightToContent(panel, iframe);
+            });
+            if (frameDoc.documentElement) ro.observe(frameDoc.documentElement);
+            panel._resizeObserver = ro;
+          }
           if (frameDoc?.fonts?.ready?.then) {
             let revealed = false;
             const safety = setTimeout(() => { if (!revealed) { revealed = true; reveal(); } }, 600);
@@ -452,7 +464,7 @@ ${cssLinks}
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       try {
         const url = new URL(anchor.href, window.location.href);
-        fetchPostContent(url.pathname, url.hash);
+        fetchPostContent(url.pathname, url.hash, { priority: 'low' });
       } catch (e) {}
     }, true);
 
@@ -468,9 +480,6 @@ ${cssLinks}
       const iframe = openPanel.querySelector('.yoi-inline-panel__frame');
       if (!iframe) return;
       fitFrameHeightToContent(openPanel, iframe);
-      [120, 280].forEach(d => setTimeout(() => {
-        if (openPanel) fitFrameHeightToContent(openPanel, iframe);
-      }, d));
     });
   })();
 </script>

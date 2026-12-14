@@ -66,6 +66,9 @@
   <% } %>
   <link rel="canonical" href="<%= url.replace(/index\.html$/, '').replace(/index\.html$/, '') %>">
   <meta name="description" content="<%= pageDescription %>">
+  <% if (page.noindex) { %>
+  <meta name="robots" content="noindex">
+  <% } %>
   <% if (config.keywords) { %>
   <meta name="keywords" content="<%= config.keywords %>">
   <% } %>
@@ -96,33 +99,12 @@
     body { background: transparent; }
   </style>
 
-  <!-- Theme preflight: apply preferred theme before first paint to avoid flash -->
-  <script>
-    (function () {
-      var isDark = false;
-      try {
-        var stored = localStorage.getItem('preferredTheme');
-        if (stored === 'dark') {
-          isDark = true;
-        } else if (stored === 'light') {
-          isDark = false;
-        } else {
-          isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        }
-      } catch (e) {
-        isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      }
-
-      if (isDark) {
-        document.documentElement.classList.add('darkmode');
-      } else {
-        document.documentElement.classList.remove('darkmode');
-      }
-    })();
-  </script>
+  <%- partial('partial/theme_init') %>
 
   <!-- Preload fonts
   –––––––––––––––––––––––––––––––––––––––––––––––––– -->
+  <link rel="preconnect" href="https://use.typekit.net" crossorigin>
+  <link rel="preconnect" href="https://p.typekit.net" crossorigin>
 <script>
   (function(d) {
     var config = {
@@ -133,8 +115,6 @@
     h=d.documentElement,t=setTimeout(function(){h.className=h.className.replace(/\bwf-loading\b/g,"")+" wf-inactive";},config.scriptTimeout),tk=d.createElement("script"),f=false,s=d.getElementsByTagName("script")[0],a;h.className+=" wf-loading";tk.src='https://use.typekit.net/'+config.kitId+'.js';tk.async=true;tk.onload=tk.onreadystatechange=function(){a=this.readyState;if(f||a&&a!="complete"&&a!="loaded")return;f=true;clearTimeout(t);try{Typekit.load(config)}catch(e){}};s.parentNode.insertBefore(tk,s)
   })(document);
 </script>
-
-  <%- partial('partial/theme_init') %>
 
   <%
     var isTategakiPage = page.tategaki === true || page.tategaki === 'true';
@@ -213,8 +193,12 @@
   <% if (theme.usercss) { %>
   <%- css(theme.usercss) %>
   <% } %>
+  <% if (/\blanguage-[\w-]+/.test(page.content || '')) { %>
   <%- css('css/prism-dark.css') %>
+  <% } %>
+  <% if (/\bline-numbers\b/.test(page.content || '')) { %>
   <%- css('css/prism-line-numbers.css') %>
+  <% } %>
   <% if (hasYoishigureStyles) { %>
   <%- css('css/yoishigure.css') %>
   <% } %>
@@ -249,6 +233,8 @@
       // Keep in sync with partial/path_breadcrumb.ejs: OMIT_LEVELS=1 and >=2 visible levels.
       hasPageBreadcrumb = segments.length >= 2;
     }
+    // horizoncolumns pages with column_nav render their own bottom nav instead of the side rail
+    if (page.layout === 'horizoncolumns' && page.column_nav) hasPageBreadcrumb = true;
   %>
   <div class="container">
     <div class="row">
@@ -262,7 +248,9 @@
             <%- partial('partial/yoishigure_float_nav') %>
             <% } %>
             <%- body %>
+            <% if (page.footer !== false) { %>
             <%- partial('partial/footer') %>
+            <% } %>
           </div>
         </main>
         <% if (isPageOrPost && !hasPageBreadcrumb) { %>
@@ -397,35 +385,12 @@
   </script>
   <% } %>
   <script>
-    // Non-tategaki <details>: adopt native <details name="..."> for sibling
-    // exclusivity and keep outside-click dismiss; expand/collapse animation
-    // itself is pure CSS via ::details-content.
+    // Non-tategaki <details>: keep outside-click dismiss; sibling exclusivity
+    // via native <details name="..."> is handled at build time and
+    // expand/collapse animation itself is pure CSS via ::details-content.
     (function () {
       function isManagedDetails(el) {
         return el && el.tagName === 'DETAILS' && !el.closest('.tategaki-content');
-      }
-
-      function assignDetailsNames() {
-        document.querySelectorAll('details').forEach(function (details) {
-          if (!isManagedDetails(details) || details.hasAttribute('name')) return;
-          var depth = 0;
-          var parent = details.parentElement && details.parentElement.closest
-            ? details.parentElement.closest('details')
-            : null;
-          while (parent && isManagedDetails(parent)) {
-            depth += 1;
-            parent = parent.parentElement && parent.parentElement.closest
-              ? parent.parentElement.closest('details')
-              : null;
-          }
-          details.setAttribute('name', 'site-details-' + depth);
-        });
-      }
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', assignDetailsNames, { once: true });
-      } else {
-        assignDetailsNames();
       }
 
       document.addEventListener('click', function (event) {
@@ -445,55 +410,6 @@
   <% if (page.content && page.content.indexOf('class="exif') !== -1) { %>
   <%- partial('partial/exif_panel_script') %>
   <% } %>
-
-  <script>
-    // Reposition .exif-right labels to sit 0.75em from the image's actual right
-    // edge. The CSS formula assumes break-out width, but max-height: 100vh makes
-    // portrait images narrower than that, so we measure the real rendered edge.
-    (function () {
-      function repositionExif(para) {
-        var exifEl = para.querySelector('.exif-right');
-        if (!exifEl) return;
-        var img = para.querySelector('img:not(.icon)');
-        if (!img) return;
-        var imgRect = img.getBoundingClientRect();
-        if (imgRect.width === 0) return; // not yet laid out
-        var paraRect = para.getBoundingClientRect();
-        var gap = 0.75 * parseFloat(getComputedStyle(exifEl).fontSize);
-        exifEl.style.left = (imgRect.right - paraRect.left + gap) + 'px';
-      }
-
-      function init() {
-        // Skip xpan and tategaki paragraphs — CSS places their EXIF inside the
-        // photo's corner (custom.css, cut-corner reveal).
-        var paras = document.querySelectorAll('.exif-para:not([data-xpan]):not(.tategaki-content .exif-para)');
-        if (!paras.length) return;
-
-        if (typeof ResizeObserver !== 'undefined') {
-          var ro = new ResizeObserver(function (entries) {
-            entries.forEach(function (entry) {
-              var para = entry.target.closest('.exif-para');
-              if (para) repositionExif(para);
-            });
-          });
-          paras.forEach(function (para) {
-            var img = para.querySelector('img:not(.icon)');
-            if (img) ro.observe(img);
-          });
-        } else {
-          // Fallback for older browsers.
-          paras.forEach(repositionExif);
-          window.addEventListener('resize', function () { paras.forEach(repositionExif); });
-        }
-      }
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-      } else {
-        init();
-      }
-    })();
-  </script>
 
   <script>
     // Reveal each image's drop shadow only after it loads (see custom.css

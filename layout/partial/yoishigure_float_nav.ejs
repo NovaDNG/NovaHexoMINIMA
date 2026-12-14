@@ -613,62 +613,15 @@
         return desktopQuery.matches;
       }
 
-      function measureContentRightEdge() {
-        var scope = document.querySelector('body.page-yoishigure .trans');
-        if (!scope) return null;
-
-        var measurableTags = {
-          H1: true,
-          H2: true,
-          H3: true,
-          H4: true,
-          P: true,
-          DETAILS: true,
-          BLOCKQUOTE: true,
-          UL: true,
-          OL: true,
-          TABLE: true,
-          CENTER: true
-        };
-
-        var maxRight = 0;
-        var found = false;
-        Array.prototype.forEach.call(scope.children, function (el) {
-          if (!el || !el.tagName || !measurableTags[el.tagName]) return;
-          if (el.classList && el.classList.contains('yoi-float-nav')) return;
-
-          var rect = el.getBoundingClientRect();
-          if (!rect || rect.width <= 1 || rect.height <= 1) return;
-          maxRight = Math.max(maxRight, rect.right);
-          found = true;
-        });
-
-        return found ? maxRight : null;
-      }
-
-      function measureOpenLeftEdge() {
-        var hadOpen = nav.classList.contains('yoi--desktop-open');
-        var hadCollapsed = nav.classList.contains('yoi--desktop-collapsed');
-        var prevTransition = nav.style.transition;
-
-        nav.style.transition = 'none';
-        nav.classList.add('yoi--desktop-open');
-        nav.classList.remove('yoi--desktop-collapsed');
-        var left = nav.getBoundingClientRect().left;
-
-        nav.classList.toggle('yoi--desktop-open', hadOpen);
-        nav.classList.toggle('yoi--desktop-collapsed', hadCollapsed);
-        nav.style.transition = prevTransition;
-
-        // Flush style after transition restoration.
-        void nav.offsetWidth;
-        return left;
-      }
-
       function shouldDefaultOpen() {
-        var contentRight = measureContentRightEdge();
-        if (contentRight == null) return false;
-        var openLeft = measureOpenLeftEdge();
+        var scope = document.querySelector('body.page-yoishigure .trans');
+        if (!scope) return false;
+        var rect = scope.getBoundingClientRect();
+        if (!rect || rect.width <= 1 || rect.height <= 1) return false;
+        var contentRight = rect.right;
+        var rootFontPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        var openWidth = Math.min(20 * rootFontPx, window.innerWidth - 0.75 * rootFontPx);
+        var openLeft = window.innerWidth - openWidth;
         return openLeft - contentRight >= DESKTOP_OPEN_GAP;
       }
 
@@ -774,13 +727,15 @@
         requestAnimationFrame(watchCssReadyUntilTimeout);
       }
 
-      var yoishigureStylesheet = document.querySelector('link[rel="stylesheet"][href*="css/yoishigure.css"]');
-      if (!yoishigureStylesheet) {
-        markCssReadyAndReveal();
+      if (isNavCssReady()) {
+        cssReady = true;
+        cssWatchDone = true;
+        reveal();
         return;
       }
 
-      if (isNavCssReady()) {
+      var yoishigureStylesheet = document.querySelector('link[rel="stylesheet"][href*="css/yoishigure.css"]');
+      if (!yoishigureStylesheet) {
         markCssReadyAndReveal();
         return;
       }

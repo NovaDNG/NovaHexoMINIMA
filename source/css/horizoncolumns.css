@@ -301,3 +301,19 @@
     transition: none;
   }
 }
+
+/* Section nav (column_nav): siblings, not a hierarchy, so "/" instead of ">" */
+.depth-breadcrumb--sections .depth-breadcrumb__list > li + li::before {
+  content: "/";
+  content: "/" / "";
+}
+
+/* Formal-numeral form of a year link; hidden unless a page shows it */
+.depth-breadcrumb__formal {
+  display: none;
+}
+
+/* column_nav section nav: standard section spacing below the columns */
+.depth-breadcrumb--sections {
+  margin-top: var(--space-lg);
+}

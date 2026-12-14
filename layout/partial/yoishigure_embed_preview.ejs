@@ -14,8 +14,6 @@
 
     const MIN_TATEGAKI_WIDTH = 920;
     const EMBED_VIEWPORT_RATIO = 0.94;
-    const EMBED_FIT_DELAYS_AFTER_LOAD = [90, 240, 480];
-    const EMBED_FIT_DELAYS_AFTER_REVEAL = [120, 320, 680, 1200];
     const ANIM_SAFETY_MS = 280;
     const PRESET_HEIGHT_FLOOR = 420;
     const PRESET_HEIGHT_CEILING = 800;
@@ -147,9 +145,11 @@ document.querySelectorAll('a[href]').forEach(function(a) {
 </html>`;
     }
 
-    function fetchSongContent(pathname) {
+    function fetchSongContent(pathname, { priority } = {}) {
       if (prefetchCache.has(pathname)) return prefetchCache.get(pathname);
-      const promise = fetch(pathname, { credentials: 'same-origin' })
+      const fetchOpts = { credentials: 'same-origin' };
+      if (priority) fetchOpts.priority = priority;
+      const promise = fetch(pathname, fetchOpts)
         .then(r => { if (!r.ok) throw new Error('fetch failed'); return r.text(); })
         .then(html => {
           const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -222,6 +222,10 @@ document.querySelectorAll('a[href]').forEach(function(a) {
       const finalize = () => {
         if (removed) return;
         removed = true;
+        if (panel._resizeObserver) {
+          panel._resizeObserver.disconnect();
+          panel._resizeObserver = null;
+        }
         panel.remove();
       };
       // Not { once: true }: margin-block and the frame's opacity also end
@@ -314,15 +318,19 @@ document.querySelectorAll('a[href]').forEach(function(a) {
               });
               setTimeout(unlock, ANIM_SAFETY_MS);
             }
-
-            [...EMBED_FIT_DELAYS_AFTER_LOAD, ...EMBED_FIT_DELAYS_AFTER_REVEAL].forEach(d =>
-              setTimeout(() => {
-                if (token === clickToken) fitFrameHeightToContent(panel, iframe);
-              }, d)
-            );
           };
 
           const frameDoc = iframe.contentDocument;
+          if (frameDoc && typeof ResizeObserver === 'function') {
+            const ro = new ResizeObserver(() => {
+              if (token !== clickToken) return;
+              fitFrameHeightToContent(panel, iframe);
+            });
+            if (frameDoc.documentElement) ro.observe(frameDoc.documentElement);
+            const embedRoot = frameDoc.querySelector('.yoi-embed-root');
+            if (embedRoot) ro.observe(embedRoot);
+            panel._resizeObserver = ro;
+          }
           if (frameDoc?.fonts?.ready?.then) {
             let revealed = false;
             const safety = setTimeout(() => { if (!revealed) { revealed = true; reveal(); } }, 600);
@@ -382,7 +390,7 @@ document.querySelectorAll('a[href]').forEach(function(a) {
       if (!canOpenEmbedInViewport()) return;
       try {
         const url = new URL(anchor.href, window.location.href);
-        fetchSongContent(url.pathname);
+        fetchSongContent(url.pathname, { priority: 'low' });
       } catch (e) {}
     }, true);
 
@@ -401,9 +409,6 @@ document.querySelectorAll('a[href]').forEach(function(a) {
       const iframe = openPanel.querySelector('.yoi-inline-panel__frame');
       if (!iframe) return;
       fitFrameHeightToContent(openPanel, iframe);
-      [120, 280].forEach(d => setTimeout(() => {
-        if (openPanel) fitFrameHeightToContent(openPanel, iframe);
-      }, d));
       // If the user dragged the viewport below the threshold while a panel is
       // open, close it cleanly — clicks below threshold then navigate normally.
       if (!canOpenEmbedInViewport()) closeOpen();

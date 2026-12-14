@@ -13,9 +13,11 @@
     }
 
     // Wheel → horizontal scroll momentum
+    var hasCssScrollTimeline = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('animation-timeline', 'scroll()');
     var portraitQuery = window.matchMedia('(orientation: portrait)');
     var hcolScroll = document.querySelector('.hcol-scroll');
-    function updateEdgeFadeState() {
+    var edgeFadeRaf = 0;
+    function applyEdgeFadeState() {
       if (!hcolScroll) return;
       if (portraitQuery.matches) {
         hcolScroll.classList.remove('fade-left', 'fade-right');
@@ -29,7 +31,15 @@
       hcolScroll.classList.toggle('fade-left', hcolScroll.scrollLeft > 1);
       hcolScroll.classList.toggle('fade-right', hcolScroll.scrollLeft < maxScrollLeft - 1);
     }
-    if (hcolScroll) {
+    function updateEdgeFadeState() {
+      if (hasCssScrollTimeline) return;
+      if (edgeFadeRaf) return;
+      edgeFadeRaf = requestAnimationFrame(function () {
+        edgeFadeRaf = 0;
+        applyEdgeFadeState();
+      });
+    }
+    if (hcolScroll && !hasCssScrollTimeline) {
       hcolScroll.addEventListener('scroll', updateEdgeFadeState, { passive: true });
       window.addEventListener('resize', updateEdgeFadeState);
       updateEdgeFadeState();

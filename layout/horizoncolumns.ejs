@@ -35,6 +35,13 @@ html = html.replace(/<details[\s\S]*?<\/details>/gi, function(match) {
 var preamble = '';
 var body = html;
 var firstH3 = html.search(/<h3[\s>]/i);
+/* A leading *** (with only <style>/<script> before it) opens an unlabeled
+   first column, so a page can start with e.g. a full-height picture. */
+var firstHr = html.search(/<hr[\s\/>]/i);
+if (firstHr >= 0 && (firstH3 === -1 || firstHr < firstH3) &&
+    !html.slice(0, firstHr).replace(/<(style|script)[\s\S]*?<\/\1>/gi, '').trim()) {
+  firstH3 = firstHr;
+}
 if (firstH3 > 0) {
   preamble = html.slice(0, firstH3);
   body = html.slice(firstH3);
@@ -74,12 +81,14 @@ function pushColumn(col) {
 rawChunks.forEach(function(chunk) {
   if (!chunk.trim()) return;
   var embedCount = (chunk.match(/data-flickr-embed/g) || []).length;
-  var h3Match = chunk.match(/^<h3[^>]*>([\s\S]*?)<\/h3>/i);
+  var h3Match = chunk.match(/^<h3([^>]*)>([\s\S]*?)<\/h3>/i);
   if (h3Match) {
     /* Labeled column: extract label text, body is everything after </h3> */
+    var idMatch = h3Match[1].match(/\sid="([^"]*)"/i);
     pushColumn({
       type: 'labeled',
-      label: h3Match[1],
+      id: idMatch ? idMatch[1] : '',
+      label: h3Match[2],
       body: restoreDetails(chunk.slice(h3Match[0].length)),
       doubleEmbed: embedCount >= 2
     });
@@ -144,7 +153,7 @@ if (archiveChunks.length > 0) {
 <% columns.forEach(function(col) { %>
   <% if (col.type === 'labeled') { %>
   <div class="hcol-group<%= col.ruled ? ' hcol-group--ruled' : '' %>">
-    <h2 class="hcol-label"><%- col.label %></h2>
+    <h2 class="hcol-label"<% if (col.id) { %> id="<%= col.id %>"<% } %>><%- col.label %></h2>
     <div class="hcol-body<%= col.doubleEmbed ? ' hcol-body--double' : '' %>"><%- col.body %></div>
   </div>
   <% } else if (col.type === 'bare') { %>
@@ -166,6 +175,56 @@ if (archiveChunks.length > 0) {
 <% }); %>
 </div>
 <%- partial('partial/horizoncolumns_script') %>
+<% } %>
+
+<% if (page.column_nav) {
+  /* Bottom section nav (column_nav: true): one link per labeled column.
+     Formal-numeral year labels (弐零弐陸) are shown as Arabic years; the formal
+     form is kept in a hidden span so a page can show it instead (e.g. a vertical rail). */
+  var FORMAL = '零壱弐参肆伍陸漆捌玖';
+  var navItems = columns.filter(function (c) { return c.type === 'labeled' && c.id; }).map(function (c) {
+    var text = strip_html(c.label).trim();
+    var formal = '';
+    if (/^[零壱弐参肆伍陸漆捌玖]+$/.test(text)) {
+      formal = text;
+      text = text.split('').map(function (ch) { return FORMAL.indexOf(ch); }).join('');
+    }
+    return { id: c.id, text: text, formal: formal };
+  });
+%>
+<% if (navItems.length) { %>
+<nav class="depth-breadcrumb depth-breadcrumb--sections" aria-label="Page sections">
+  <ol class="depth-breadcrumb__list">
+    <% navItems.forEach(function (n) { %>
+    <li><a href="#<%= n.id %>"><% if (n.formal) { %><span class="depth-breadcrumb__arabic"><%= n.text %></span><span class="depth-breadcrumb__formal"><%= n.formal %></span><% } else { %><%= n.text %><% } %></a></li>
+    <% }) %>
+  </ol>
+</nav>
+<script>
+  /* Landscape: bring the target column to the scroller's start edge instead
+     of the browser default (nearest edge), and the scroller into view. */
+  (function () {
+    var nav = document.querySelector('.depth-breadcrumb--sections');
+    var scroller = document.querySelector('.hcol-scroll');
+    if (!nav || !scroller) return;
+    var landscape = window.matchMedia('(orientation: landscape)');
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest('a[href^="#"]');
+      if (!a || !landscape.matches) return;
+      var label = document.getElementById(decodeURIComponent(a.hash.slice(1)));
+      var group = label && label.closest('.hcol-group');
+      var first = scroller.querySelector('.hcol-group');
+      if (!group || !first) return;
+      e.preventDefault();
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var behavior = reduce ? 'auto' : 'smooth';
+      scroller.scrollTo({ left: group.offsetLeft - first.offsetLeft, behavior: behavior });
+      window.scrollTo({ top: scroller.getBoundingClientRect().top + window.scrollY - 24, behavior: behavior });
+      history.replaceState(null, '', a.hash);
+    });
+  })();
+</script>
+<% } %>
 <% } %>
 
 <%- partial('partial/giscus') %>

@@ -7,8 +7,8 @@
     src:
         local("iA Writer Quattro V"),
         local("iAWriterQuattroV.ttf"),
-        url("../fonts/iAWriterQuattroV.ttf")
-        format("truetype");
+        url("../fonts/iAWriterQuattroV.woff2")
+        format("woff2");
 }
 
 /* Albrechet Type Nova */
@@ -21,50 +21,6 @@
         local("AlbrechtTypeNovaPrototype-Regular.otf"),
         url("../fonts/AlbrechtTypeNovaPrototype-Regular.woff2")
         format("woff2");
-}
-
-/* EB Garamond */
-@font-face {
-    font-family: "eb-garamond";
-    font-style: normal;
-    font-weight: 400;
-}
-@font-face {
-    font-family: "eb-garamond";
-    font-weight: 400;
-    font-style: italic;
-}
-@font-face {
-    font-family: "eb-garamond";
-    font-weight: 700;
-    font-style: normal;
-}
-@font-face {
-    font-family: "eb-garamond";
-    font-weight: 800;
-    font-style: normal;
-}
-
-/* Garamond Premier */
-@font-face {
-    font-family: "garamond-premier-pro", serif;
-    font-weight: 400;
-    font-style: normal;
-}
-@font-face {
-    font-family: "garamond-premier-pro", serif;
-    font-weight: 400;
-    font-style: italic;
-}
-@font-face {
-    font-family: "garamond-premier-pro", serif;
-    font-weight: 700;
-    font-style: normal;
-}
-@font-face {
-    font-family: "garamond-premier-pro", serif;
-    font-weight: 700;
-    font-style: italic;
 }
 
 /* Berkeley Mono - latin */
@@ -153,36 +109,6 @@
         url("../fonts/Redaction_35-Bold.woff2")
             format("woff2");
 }
-
-/* Ten */
-@font-face {
-    font-family: ten-mincho-antique;
-    font-weight: 700;
-    font-style: normal;
-}
-@font-face {
-    font-family: ten-mincho-antique;
-    font-weight: 400;
-    font-style: normal;
-}
-@font-face {
-    font-family: ten-mincho;
-    font-weight: 400;
-    font-style: normal;
-}
-@font-face {
-    font-family: ten-mincho;
-    font-weight: 400;
-    font-style: italic;
-}
-
-/* Toppan */
-@font-face {
-    font-family: toppan-bunkyu-midashi-min-st;
-    font-weight: 900;
-    font-style: normal;
-}
-
 
 /* 鐵宋 */
 @font-face {

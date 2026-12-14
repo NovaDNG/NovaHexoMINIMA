@@ -2,8 +2,7 @@
   (function () {
     // Mobile breakpoint used to disable desktop-only horizontal scrolling behavior.
     var mobileQuery = window.matchMedia('(max-width: 900px)');
-    // Detect ruby base text that contains Latin letters/digits and needs manual inter-script spacing.
-    var RUBY_LATIN_PATTERN = /[A-Za-z0-9Ａ-Ｚａ-ｚ０-９]/;
+    var hasCssScrollTimeline = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('animation-timeline', 'scroll()');
 
     // TCY is manual — use <span class="tcy"> in markup.
 
@@ -49,7 +48,8 @@
       var viewportRevealed = false;
 
       // Toggle .fade-left / .fade-right edge-fade classes for browsers without scroll-driven masks.
-      function updateEdgeFadeState() {
+      var edgeFadeRaf = 0;
+      function applyEdgeFadeState() {
         if (mobileQuery.matches) {
           el.classList.remove('fade-left', 'fade-right');
           return;
@@ -63,6 +63,15 @@
         el.classList.toggle('fade-right', el.scrollLeft < maxScrollLeft - 1);
       }
 
+      function updateEdgeFadeState() {
+        if (hasCssScrollTimeline) return;
+        if (edgeFadeRaf) return;
+        edgeFadeRaf = requestAnimationFrame(function () {
+          edgeFadeRaf = 0;
+          applyEdgeFadeState();
+        });
+      }
+
       // Keep desktop viewport hidden until first height/start alignment is stable.
       el.classList.add('tategaki--booting');
 
@@ -73,45 +82,6 @@
       }
 
       // applyTcy(content); // Disabled: TCY is now manual via <span class="tcy">...</span>
-
-      // -----------------------------------------------------------------------
-      // Ruby autospace compensation:
-      // Add a class on ruby nodes whose base text includes Latin/digits.
-      // CSS then applies a 0.125ic side gap to mimic inter-script spacing.
-      // -----------------------------------------------------------------------
-      applyRubyAutospace(content);
-
-      // Extract ruby base text (exclude rt/rp annotations).
-      function getRubyBaseText(rubyEl) {
-        var base = '';
-        var nodes = rubyEl.childNodes;
-
-        for (var i = 0; i < nodes.length; i++) {
-          var node = nodes[i];
-          if (node.nodeType === 1) {
-            var tag = node.tagName ? node.tagName.toUpperCase() : '';
-            if (tag === 'RT' || tag === 'RP') continue;
-          }
-          base += node.textContent || '';
-        }
-
-        return base;
-      }
-
-      // Idempotently tag ruby nodes that need manual inter-script gap.
-      function applyRubyAutospace(root) {
-        if (!root || root.dataset.rubyAutospaceEnhanced === '1') return;
-        root.dataset.rubyAutospaceEnhanced = '1';
-
-        var rubies = root.querySelectorAll('ruby');
-        for (var i = 0; i < rubies.length; i++) {
-          var ruby = rubies[i];
-          var base = getRubyBaseText(ruby).trim();
-          if (!base) continue;
-          if (!RUBY_LATIN_PATTERN.test(base)) continue;
-          ruby.classList.add('ruby-latin-gap');
-        }
-      }
 
       // Set scrollLeft while suppressing "user interacted" detection.
       var programmaticScrollRaf = 0;
@@ -339,13 +309,26 @@
         // (the right edge) and put it back once the height is settled.
         var fromReadingStart = el.scrollWidth - el.clientWidth - el.scrollLeft;
         var children = content.children;
+        var len = children.length;
+        var savedHeights = new Array(len);
         var idealH = 0;
-        for (var ci = 0; ci < children.length; ci++) {
-          var saved = children[ci].style.height;
+        var ci;
+
+        // Phase 1: save current heights and unconstrain all children together.
+        for (ci = 0; ci < len; ci++) {
+          savedHeights[ci] = children[ci].style.height;
           children[ci].style.height = 'max-content';
+        }
+
+        // Phase 2: read all offsetHeights in a single layout pass.
+        for (ci = 0; ci < len; ci++) {
           var h = children[ci].offsetHeight;
-          children[ci].style.height = saved;
           if (h > idealH) idealH = h;
+        }
+
+        // Phase 3: restore saved heights, apply clamped container height, restore scrollLeft.
+        for (ci = 0; ci < len; ci++) {
+          children[ci].style.height = savedHeights[ci];
         }
 
         if (idealH <= 0) {
@@ -380,6 +363,12 @@
       // Wait until vertical layout CSS is applied before deciding desktop height.
       function waitForLayoutReady(done) {
         if (mobileQuery.matches || !content) {
+          done();
+          return;
+        }
+
+        var initialMode = window.getComputedStyle(content).writingMode || '';
+        if (initialMode.indexOf('vertical') === 0) {
           done();
           return;
         }
@@ -459,8 +448,17 @@
         initializeViewport();
       }
 
+      var resizeRaf = 0;
+      function handleResize() {
+        if (resizeRaf) return;
+        resizeRaf = requestAnimationFrame(function () {
+          resizeRaf = 0;
+          handleViewportChange();
+        });
+      }
+
       window.addEventListener('load', handleViewportChange, { once: true });
-      window.addEventListener('resize', handleViewportChange);
+      window.addEventListener('resize', handleResize);
       // Intentionally avoid observing content size changes.
       // Expanding/collapsing <details> changes content width and should not force re-alignment.
 

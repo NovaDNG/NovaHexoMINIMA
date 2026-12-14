@@ -61,7 +61,7 @@ body.page-yoishigure:not(.page-yoishigure-sub) .trans strong {
 }
 
 .yoi-subalbum {
-    font-family: "garamond-premier-pro", "eb-garamond", serif;
+    font-family: "garamond-premier-pro", serif;
     font-style: italic;
     font-weight: 700;
     font-feature-settings: "liga", "calt", "dlig", "swsh" 2;
@@ -69,7 +69,7 @@ body.page-yoishigure:not(.page-yoishigure-sub) .trans strong {
 
 .yoi-caption {
     text-align: center;
-    font-family: "garamond-premier-pro", "eb-garamond", serif;
+    font-family: "garamond-premier-pro", serif;
     font-size: 110%;
     /* Match a post's caption paragraph: the image paragraph's 1em margin
        above it and a collapsing --space-md margin below, so a following
@@ -78,7 +78,7 @@ body.page-yoishigure:not(.page-yoishigure-sub) .trans strong {
 }
 
 .yoi-ord {
-    font-family: "garamond-premier-pro", "eb-garamond", serif;
+    font-family: "garamond-premier-pro", serif;
     font-weight: normal;
     font-size: 0.625rem;
 }
@@ -108,7 +108,7 @@ body.page-yoishigure:not(.page-yoishigure-sub) .trans strong {
 .yoi-hidden { display: none !important; }
 
 /* Index page link colour override: blue instead of the default red accent */
-body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, .text-center), [data-yoi-view] :where(p, details, h3, h4, h5)) a:not(.icon):not(.headerlink) {
+body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, .text-center), [data-yoi-view] :where(p, details, h3, h4, h5), .hcol-body :where(p, blockquote, ul, ol, .archive-post-entry), .depth-breadcrumb) a:not(.icon):not(.headerlink) {
     color: #007bbb;
     text-decoration: none;
     transition:
@@ -124,20 +124,20 @@ body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol,
     background-position: 0 0;
 }
 
-body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, .text-center), [data-yoi-view] :where(p, details, h3, h4, h5)) a:not(.icon):not(.headerlink):hover,
-body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, .text-center), [data-yoi-view] :where(p, details, h3, h4, h5)) a:not(.icon):not(.headerlink):focus,
-body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, .text-center), [data-yoi-view] :where(p, details, h3, h4, h5)) a:not(.icon):not(.headerlink).yoi-inline-panel-open-link,
-body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, .text-center), [data-yoi-view] :where(p, details, h3, h4, h5)) a.yoi-page-search-hit-meta.is-active:not(.icon):not(.headerlink) {
+body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, .text-center), [data-yoi-view] :where(p, details, h3, h4, h5), .hcol-body :where(p, blockquote, ul, ol, .archive-post-entry), .depth-breadcrumb) a:not(.icon):not(.headerlink):hover,
+body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, .text-center), [data-yoi-view] :where(p, details, h3, h4, h5), .hcol-body :where(p, blockquote, ul, ol, .archive-post-entry), .depth-breadcrumb) a:not(.icon):not(.headerlink):focus,
+body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, .text-center), [data-yoi-view] :where(p, details, h3, h4, h5), .hcol-body :where(p, blockquote, ul, ol, .archive-post-entry), .depth-breadcrumb) a:not(.icon):not(.headerlink).yoi-inline-panel-open-link,
+body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, .text-center), [data-yoi-view] :where(p, details, h3, h4, h5), .hcol-body :where(p, blockquote, ul, ol, .archive-post-entry), .depth-breadcrumb) a.yoi-page-search-hit-meta.is-active:not(.icon):not(.headerlink) {
     background-position: 0 100%;
     color: #E9E6E2;
 }
 
-body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, .text-center), [data-yoi-view] :where(p, details, h3, h4, h5)) a.yoi-page-search-hit-meta:not(.is-active):not(:hover):not(:focus):not(.icon):not(.headerlink) {
+body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, .text-center), [data-yoi-view] :where(p, details, h3, h4, h5), .hcol-body :where(p, blockquote, ul, ol, .archive-post-entry), .depth-breadcrumb) a.yoi-page-search-hit-meta:not(.is-active):not(:hover):not(:focus):not(.icon):not(.headerlink) {
     background-position: 0 0;
     text-decoration: underline #007bbb 2px;
 }
 
-body.page-yoishigure .trans > blockquote {
+body.page-yoishigure :is(.trans, .hcol-body) > blockquote {
     border-left-color: #007bbb;
 }
 
@@ -418,7 +418,7 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
 .yoi-float-nav__title {
     margin: 0;
     opacity: 0.72;
-    font-family: "Redaction-Bold", garamond-premier-pro, eb-garamond, Charter, MetroSungPlus-TC, "HYXuanSong", "FZYouSongJ GBK", toppan-bunkyu-midashi-min-st, ten-mincho, "Ten Mincho Text", "Source Han Serif", "Noto Serif TC", -apple-system, BlinkMacSystemFont, serif;
+    font-family: "Redaction-Bold", garamond-premier-pro, Charter, MetroSungPlus-TC, "HYXuanSong", "FZYouSongJ GBK", toppan-bunkyu-midashi-min-st, ten-mincho, "Ten Mincho Text", "Source Han Serif", "Noto Serif TC", -apple-system, BlinkMacSystemFont, serif;
     font-weight: 800;
     font-size: 1.15rem;
     line-height: 1.35;
@@ -427,7 +427,7 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
 .yoi-float-nav__mobile-toggle-title {
     display: none;
     margin: 0;
-    font-family: "Redaction-Bold", garamond-premier-pro, eb-garamond, Charter, MetroSungPlus-TC, "HYXuanSong", "FZYouSongJ GBK", toppan-bunkyu-midashi-min-st, ten-mincho, "Ten Mincho Text", "Source Han Serif", "Noto Serif TC", -apple-system, BlinkMacSystemFont, serif;
+    font-family: "Redaction-Bold", garamond-premier-pro, Charter, MetroSungPlus-TC, "HYXuanSong", "FZYouSongJ GBK", toppan-bunkyu-midashi-min-st, ten-mincho, "Ten Mincho Text", "Source Han Serif", "Noto Serif TC", -apple-system, BlinkMacSystemFont, serif;
     font-weight: 800;
     font-size: 1.15rem;
     line-height: 1.35;
@@ -633,14 +633,14 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
 .yoi-float-nav__group-title,
 .yoi-float-nav__h3 {
     display: block;
-    font-family: "Redaction-Bold", garamond-premier-pro, eb-garamond, Charter, MetroSungPlus-TC, "HYXuanSong", "FZYouSongJ GBK", toppan-bunkyu-midashi-min-st, ten-mincho, "Ten Mincho Text", "Source Han Serif", "Noto Serif TC", -apple-system, BlinkMacSystemFont, serif;
+    font-family: "Redaction-Bold", garamond-premier-pro, Charter, MetroSungPlus-TC, "HYXuanSong", "FZYouSongJ GBK", toppan-bunkyu-midashi-min-st, ten-mincho, "Ten Mincho Text", "Source Han Serif", "Noto Serif TC", -apple-system, BlinkMacSystemFont, serif;
     font-weight: 800;
     font-size: 1.44rem;
     line-height: 1.3;
 }
 
 .yoi-float-nav__h4 {
-    font-family: "Redaction-Bold", garamond-premier-pro, eb-garamond, Charter, MetroSungPlus-TC, "HYXuanSong", "FZYouSongJ GBK", toppan-bunkyu-midashi-min-st, ten-mincho, "Ten Mincho Text", "Source Han Serif", "Noto Serif TC", -apple-system, BlinkMacSystemFont, serif;
+    font-family: "Redaction-Bold", garamond-premier-pro, Charter, MetroSungPlus-TC, "HYXuanSong", "FZYouSongJ GBK", toppan-bunkyu-midashi-min-st, ten-mincho, "Ten Mincho Text", "Source Han Serif", "Noto Serif TC", -apple-system, BlinkMacSystemFont, serif;
     font-weight: 800;
     font-size: 1.15rem;
     line-height: 1.35;
@@ -919,7 +919,7 @@ html.darkmode .yoi-float-nav__search-input {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, .text-center), [data-yoi-view] :where(p, details, h3, h4, h5)) a:not(.icon):not(.headerlink),
+    body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, .text-center), [data-yoi-view] :where(p, details, h3, h4, h5), .hcol-body :where(p, blockquote, ul, ol, .archive-post-entry), .depth-breadcrumb) a:not(.icon):not(.headerlink),
     #yoi-sort-bar [data-sort],
     .yoi-float-nav [data-nav-sort],
     body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink),

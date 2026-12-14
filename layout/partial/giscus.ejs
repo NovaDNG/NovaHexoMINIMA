@@ -1,4 +1,4 @@
-<% if (theme.giscus.enable) { %>
+<% if (theme.giscus.enable && page.comments !== false) { %>
   <%
     var _rawGiscusLang = String(page.lang || 'en').trim().toLowerCase();
     var _giscusLang = 'en';
@@ -63,17 +63,6 @@
         return true;
       }
 
-      function waitForIframe(maxMs) {
-        return new Promise(function (resolve) {
-          var start = performance.now();
-          (function tick() {
-            if (getIframe()) return resolve(true);
-            if (performance.now() - start > maxMs) return resolve(false);
-            requestAnimationFrame(tick);
-          })();
-        });
-      }
-
       function loadGiscus() {
         var container = document.getElementById('giscus');
         if (!container) return;
@@ -113,12 +102,18 @@
         s.setAttribute('data-lang', cfg.lang);
         s.setAttribute('data-loading', cfg.loading);
 
-        container.appendChild(s);
-
-        // Once iframe exists, force-sync theme once (covers dark-on-first-load)
-        waitForIframe(6000).then(function () {
+        var iframeObserver = new MutationObserver(function () {
+          var iframe = getIframe();
+          if (!iframe) return;
+          iframeObserver.disconnect();
           postSetTheme(getGiscusTheme());
+          iframe.addEventListener('load', function () {
+            postSetTheme(getGiscusTheme());
+          }, { once: true });
         });
+        iframeObserver.observe(container, { childList: true });
+
+        container.appendChild(s);
       }
 
       // Boot

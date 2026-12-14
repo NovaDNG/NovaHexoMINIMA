@@ -1,8 +1,10 @@
 <script>
   (function () {
+    var hasCssScrollTimeline = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('animation-timeline', 'scroll()');
     var portraitQuery = window.matchMedia('(orientation: portrait)');
     var archiveScroll = document.querySelector('.archive-scroll');
-    function updateEdgeFadeState() {
+    var edgeFadeRaf = 0;
+    function applyEdgeFadeState() {
       if (!archiveScroll) return;
       if (portraitQuery.matches) {
         archiveScroll.classList.remove('fade-left', 'fade-right');
@@ -16,7 +18,15 @@
       archiveScroll.classList.toggle('fade-left', archiveScroll.scrollLeft > 1);
       archiveScroll.classList.toggle('fade-right', archiveScroll.scrollLeft < maxScrollLeft - 1);
     }
-    if (archiveScroll) {
+    function updateEdgeFadeState() {
+      if (hasCssScrollTimeline) return;
+      if (edgeFadeRaf) return;
+      edgeFadeRaf = requestAnimationFrame(function () {
+        edgeFadeRaf = 0;
+        applyEdgeFadeState();
+      });
+    }
+    if (archiveScroll && !hasCssScrollTimeline) {
       archiveScroll.addEventListener('scroll', updateEdgeFadeState, { passive: true });
       window.addEventListener('resize', updateEdgeFadeState);
       updateEdgeFadeState();

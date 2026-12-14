@@ -333,7 +333,6 @@ h2.all-posts-heading {
     font-family:
         "Redaction-Bold",
         garamond-premier-pro,
-        eb-garamond,
         Charter,
         MetroSungPlus-TC,
         "HYXuanSong",
@@ -369,7 +368,6 @@ h2.all-posts-heading {
     font-family:
         "Redaction-Bold",
         garamond-premier-pro,
-        eb-garamond,
         Charter,
         MetroSungPlus-TC,
         "HYXuanSong",
@@ -435,6 +433,15 @@ h2.all-posts-heading {
 
 .theme-toggle.hidden {
     display: none;
+}
+
+html.darkmode [data-theme-role="dark"],
+html:not(.darkmode) [data-theme-role="light"] {
+    display: none !important;
+}
+
+html.darkmode [data-theme-role="light"].hidden {
+    display: inline-flex;
 }
 
 /* In the pheader footer form the switch must stay in normal flow. As
@@ -1086,6 +1093,18 @@ html.darkmode .exif-duo { color: rgba(200, 190, 185, 0.38); }
     /* Xpan label sits inside the cut, 6.25em in from the viewport edge */
     p[data-xpan] > .exif-right {
         left: calc(50% + 50vw - 6.25em);
+    }
+
+    /* Pure-CSS EXIF label positioning for dimensioned photos (replaces ResizeObserver).
+       Center-aligned photos stay inside the 100% column so their half-width caps at 50%. */
+    .exif-para:not([data-xpan]):not(.tategaki-content .exif-para) > .exif-right[style*="--img-w"] {
+        left: calc(50% + min(calc(var(--img-w) * 0.5px), 60%, 50vw, calc(50vh * var(--img-w) / var(--img-h))) + 0.75em);
+        left: calc(50% + min(calc(var(--img-w) * 0.5px), 60%, 50vw, calc(50dvh * var(--img-w) / var(--img-h))) + 0.75em);
+    }
+
+    .exif-para:not([data-xpan]):not(.tategaki-content .exif-para):has(> img[data-align="center"], > img[alt$="><"], > a > img[data-align="center"], > a > img[alt$="><"]) > .exif-right[style*="--img-w"] {
+        left: calc(50% + min(calc(var(--img-w) * 0.5px), 50%, 50vw, calc(50vh * var(--img-w) / var(--img-h))) + 0.75em);
+        left: calc(50% + min(calc(var(--img-w) * 0.5px), 50%, 50vw, calc(50dvh * var(--img-w) / var(--img-h))) + 0.75em);
     }
 }
 
@@ -2060,6 +2079,15 @@ details:where(:not(.tategaki-content details)) > :last-child:where(:not(:has(img
    padding-inline: 32px restores the container's own side padding so
    the first column stays optically aligned with surrounding page content.
    box-sizing: border-box ensures padding doesn't add to the 100vw width. */
+@media (orientation: portrait) {
+    @supports (content-visibility: auto) {
+        .archive-scroll > .archive-year-group:nth-child(n+3) {
+            content-visibility: auto;
+            contain-intrinsic-size: auto 24rem;
+        }
+    }
+}
+
 @media (orientation: landscape) {
     .archive-scroll {
         display: flex;

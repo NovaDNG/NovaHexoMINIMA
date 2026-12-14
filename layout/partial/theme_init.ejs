@@ -3,18 +3,6 @@
     var media = window.matchMedia('(prefers-color-scheme: dark)');
 
     function syncThemeControls(isDark) {
-      var darkBtns = document.querySelectorAll('[data-theme-toggle="dark"], [data-theme-role="dark"]');
-      var lightBtns = document.querySelectorAll('[data-theme-toggle="light"], [data-theme-role="light"]');
-      if (darkBtns.length || lightBtns.length) {
-        if (isDark) {
-          lightBtns.forEach(function (el) { el.classList.remove('hidden'); });
-          darkBtns.forEach(function (el) { el.classList.add('hidden'); });
-        } else {
-          lightBtns.forEach(function (el) { el.classList.add('hidden'); });
-          darkBtns.forEach(function (el) { el.classList.remove('hidden'); });
-        }
-      }
-
       var logoLight = document.getElementById('logoLight');
       var logoDark = document.getElementById('logoDark');
       if (logoLight) logoLight.setAttribute('aria-hidden', isDark ? 'true' : 'false');
@@ -39,15 +27,25 @@
       syncAppleMusicEmbeds(isDark);
     }
 
+    function readStoredTheme() {
+      try {
+        return localStorage.getItem('preferredTheme');
+      } catch (_) {
+        return null;
+      }
+    }
+
     function preferredIsDark() {
-      var stored = localStorage.getItem('preferredTheme');
+      var stored = readStoredTheme();
       if (stored === 'dark') return true;
       if (stored === 'light') return false;
       return media.matches;
     }
 
     window.setDarkMode = function (isDark) {
-      localStorage.setItem('preferredTheme', isDark ? 'dark' : 'light');
+      try {
+        localStorage.setItem('preferredTheme', isDark ? 'dark' : 'light');
+      } catch (_) {}
       applyTheme(isDark);
     };
 
@@ -59,20 +57,22 @@
       var container = btn.closest('.mode, .yoi-float-nav__theme');
       var hadFocus = document.activeElement === btn;
       window.setDarkMode(mode === 'dark');
-      if (hadFocus && container && btn.classList.contains('hidden')) {
-        var nextBtn = container.querySelector('[data-theme-toggle]:not(.hidden), [data-theme-role]:not(.hidden)');
+      if (hadFocus && container) {
+        var nextRole = mode === 'dark' ? 'light' : 'dark';
+        var nextBtn = container.querySelector('[data-theme-role="' + nextRole + '"]');
         if (nextBtn) nextBtn.focus();
       }
     });
 
-    applyTheme(preferredIsDark());
+    // Apply darkmode class synchronously before first paint to avoid flash.
+    document.documentElement.classList.toggle('darkmode', preferredIsDark());
 
     document.addEventListener('DOMContentLoaded', function () {
       applyTheme(document.documentElement.classList.contains('darkmode'));
     }, { once: true });
 
     function handleSystemThemeChange(e) {
-      if (!localStorage.getItem('preferredTheme')) {
+      if (!readStoredTheme()) {
         applyTheme(e.matches);
       }
     }
