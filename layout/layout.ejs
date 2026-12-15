@@ -25,7 +25,8 @@
   } else if (is_post()){
     title = page.title;
   } else if (is_page()){
-    title = page.title + ' - ' + config.author;
+    // front matter `title_suffix: false` drops the " - author" suffix
+    title = page.title_suffix === false ? page.title : page.title + ' - ' + config.author;
   } else if (is_tag()){
     title = 'Posts Related to ' + page.tag;
   }
@@ -99,7 +100,12 @@
     body { background: transparent; }
   </style>
 
+  <% if (page.darkmode === false) { %>
+  <%# darkmode: false — light-only page: skip the dark-mode switch and tell the browser %>
+  <meta name="color-scheme" content="light">
+  <% } else { %>
   <%- partial('partial/theme_init') %>
+  <% } %>
 
   <!-- Preload fonts
   –––––––––––––––––––––––––––––––––––––––––––––––––– -->
