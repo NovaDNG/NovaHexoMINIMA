@@ -179,18 +179,24 @@ if (archiveChunks.length > 0) {
 
 <% if (page.column_nav) {
   /* Bottom section nav (column_nav: true): one link per labeled column.
-     Formal-numeral year labels (弐零弐陸) are shown as Arabic years; the formal
-     form is kept in a hidden span so a page can show it instead (e.g. a vertical rail). */
-  var FORMAL = '零壱弐参肆伍陸漆捌玖';
+     Kanji-numeral year labels (二〇二六) are shown as Arabic years; the kanji
+     form is kept in a hidden span so a page can show it instead (e.g. a vertical rail).
+     A <small> note after a label (the era year) is left out of the link. */
+  var FORMAL = '〇一二三四五六七八九';
   var navItems = columns.filter(function (c) { return c.type === 'labeled' && c.id; }).map(function (c) {
-    var text = strip_html(c.label).trim();
+    var text = strip_html(c.label.replace(/<small[\s\S]*?<\/small>/gi, '')).trim();
     var formal = '';
-    if (/^[零壱弐参肆伍陸漆捌玖]+$/.test(text)) {
+    if (/^[〇一二三四五六七八九]{4}$/.test(text)) {
       formal = text;
       text = text.split('').map(function (ch) { return FORMAL.indexOf(ch); }).join('');
     }
     return { id: c.id, text: text, formal: formal };
   });
+  /* column_nav_archive: 過去公演 → the run of year columns becomes one link to the newest year. */
+  if (page.column_nav_archive) {
+    navItems = navItems.filter(function (n, i, a) { return !(n.formal && a[i - 1] && a[i - 1].formal); })
+      .map(function (n) { return n.formal ? { id: n.id, text: page.column_nav_archive, formal: '' } : n; });
+  }
 %>
 <% if (navItems.length) { %>
 <nav class="depth-breadcrumb depth-breadcrumb--sections" aria-label="Page sections">

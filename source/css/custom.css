@@ -4,6 +4,8 @@
 
 :root {
     text-autospace: normal;
+    /* 行末の句読点・閉じ括弧、行頭の開き括弧を枠の外にぶら下げる。今は Safari 17.4 以降だけ（Chrome・Firefox は無視） */
+    hanging-punctuation: first allow-end last;
     --shadow-default: 0 6px 12px rgba(80, 0, 0, 0.16);
     /* Single source of truth — keep in sync with DETAILS_ANIM_MS read in tategaki_script.ejs */
     --details-anim-ms: 200;
@@ -716,6 +718,7 @@ p[data-mm] {
     .container p[data-xpan] img {
         width: 100vw !important;
         max-width: 100vw !important;
+        max-height: none; /* the img cap (100dvh) would squash a full-width photo taller than the screen */
     }
 
     /* Gallery paragraph: zero font-size removes inline whitespace between images */
@@ -2146,6 +2149,22 @@ details:where(:not(.tategaki-content details)) > :last-child:where(:not(:has(img
     .archive-scroll .archive-year-group {
         flex-shrink: 0;
         margin: 0;
+    }
+
+    /* A year taller than the screen continues in a second column to the
+       right (same technique and height as .hcol-body in horizoncolumns.css) */
+    .archive-scroll .archive-post-list {
+        writing-mode: vertical-lr;
+        display: flex;
+        flex-wrap: wrap;
+        align-content: flex-start;
+        row-gap: var(--space-xl);
+        max-height: calc(100dvh - 2 * var(--space-lg));
+    }
+
+    .archive-scroll .archive-post-entry {
+        writing-mode: horizontal-tb;
+        width: max-content;
     }
 }
 

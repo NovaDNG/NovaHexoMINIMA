@@ -69,6 +69,40 @@
         url("../fonts/Redaction-Bold.woff2")
             format("woff2"); 
 }
+
+/* Vertical-text aliases: the same fonts without the space (U+20).
+   In vertical text the line's centre comes from the primary font, the first
+   in the stack that has a space. With Redaction first, CJK glyphs sit right of
+   tate-chu-yoko; with these aliases the CJK font after them becomes primary,
+   and Latin glyphs still come from Redaction (spaces from the CJK font). */
+@font-face {
+    font-family: "Redaction Vertical";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src:
+        local("Redaction"),
+        local("Redaction-Regular"),
+        url("../fonts/Redaction-Regular.woff2")
+            format("woff2");
+    unicode-range: U+21-10FFFF;
+}
+@font-face {
+    font-family: "Redaction-Bold Vertical";
+    font-style: normal;
+    font-weight: 800;
+    font-display: swap;
+    src:
+        local("Redaction-Bold"),
+        url("../fonts/Redaction-Bold.woff2")
+            format("woff2");
+    unicode-range: U+21-10FFFF;
+}
+@font-face {
+    font-family: "Charter Vertical";
+    src: local("Charter Roman"), local("Charter-Roman"), local("Charter");
+    unicode-range: U+21-10FFFF;
+}
 @font-face {
     font-family: "Redaction-Italic";
     font-style: italic;

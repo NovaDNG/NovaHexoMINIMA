@@ -12,7 +12,8 @@
   writing-mode: horizontal-tb;
   font-family: "Redaction-Bold", "MetroSungPlus-TC", toppan-bunkyu-midashi-min-st, ten-mincho, "HYXuanSong", "FZYouSongJ GBK", "Source Han Serif", "Noto Serif TC", -apple-system, BlinkMacSystemFont, serif;
   font-weight: 400;
-  font-size: 1.17em;
+  font-size: 2.33rem;
+  letter-spacing: 0.015em;
   margin: 1em 0 0.5em;
   text-align: start;
   color: currentColor;
@@ -152,7 +153,7 @@
   .hcol-label {
     writing-mode: vertical-rl;
     font-family: "Redaction-Bold", "MetroSungPlus-TC", toppan-bunkyu-midashi-min-st, ten-mincho, "HYXuanSong", "FZYouSongJ GBK", "Source Han Serif", "Noto Serif TC", -apple-system, BlinkMacSystemFont, serif;
-    font-size: 2.33em;
+    font-size: 3.33rem;
     font-weight: 400;
     letter-spacing: 0.015em;
     color: color-mix(in srgb, currentColor 56%, transparent);
@@ -163,9 +164,61 @@
     text-wrap: nowrap;
   }
 
+  /* A label with tate-chu-yoko: the CJK font as primary (see font.css), so the
+     upright digits line up with the CJK glyphs. Latin-only labels keep Redaction
+     as primary, which centres them better. */
+  .hcol-label:has(.tcy) {
+    font-family: "Redaction-Bold Vertical", "MetroSungPlus-TC", toppan-bunkyu-midashi-min-st, ten-mincho, "HYXuanSong", "FZYouSongJ GBK", "Source Han Serif", "Noto Serif TC", -apple-system, BlinkMacSystemFont, serif;
+  }
+
   /* Cap column content width */
   .hcol-body {
     max-width: 560px;
+  }
+
+  /* Tall columns continue to the right: a body taller than the screen wraps
+     its blocks (and the items of a top-level list) into further columns
+     instead of running below the fold. A vertical-lr flex container widens
+     by its wrapped columns in every browser (an overflowing multi-column box
+     doesn't); the blocks inside are set back to horizontal-tb. The archive
+     page does the same to .archive-post-list (custom.css). :where() keeps
+     these as weak as plain .hcol-body rules, so page CSS that lays out its
+     own columns overrides them. */
+  .hcol-scroll {
+    --hcol-max-h: calc(100dvh - 2 * var(--space-lg));
+  }
+
+  :where(.hcol-scroll:not(.hcol-scroll--wide)) .hcol-body {
+    writing-mode: vertical-lr;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    row-gap: var(--space-xl); /* between wrapped columns */
+    max-height: var(--hcol-max-h);
+    min-height: min-content; /* a block that can't split (a table) sets the height instead of being cut */
+    max-width: none;
+  }
+
+  :where(.hcol-scroll:not(.hcol-scroll--wide)) .hcol-body > *,
+  :where(.hcol-scroll:not(.hcol-scroll--wide)) .hcol-body > :is(ul, ol) > li {
+    writing-mode: horizontal-tb;
+    width: max-content; /* Safari shrinks an unsized block to about 300px */
+    max-width: 560px;
+  }
+
+  /* A top-level list lends its items to the wrap; each item keeps the
+     list's indent for its outside marker, and the last one the list's gap */
+  :where(.hcol-scroll:not(.hcol-scroll--wide)) .hcol-body > :is(ul, ol) {
+    display: contents;
+  }
+
+  :where(.hcol-scroll:not(.hcol-scroll--wide)) .hcol-body > :is(ul, ol) > li {
+    margin-left: 1.25rem;
+    max-width: calc(560px - 1.25rem);
+  }
+
+  :where(.hcol-scroll:not(.hcol-scroll--wide)) .hcol-body > :is(ul, ol) > li:last-child {
+    margin-bottom: 1em;
   }
 
   /* Keep any non-archive <details> panel within its horizontal column */
@@ -202,8 +255,17 @@
 
   /* Normal columns: media fit the column (the break-out's min(120%, 100vw)
      cap would spill past it) */
-  .hcol-scroll:not(.hcol-scroll--wide) .hcol-body :is(img:not(.icon), video, iframe:not(.giscus-frame):not(.giscus), embed, object) {
+  :where(.hcol-scroll:not(.hcol-scroll--wide)) .hcol-body :is(img:not(.icon), video, iframe:not(.giscus-frame):not(.giscus), embed, object) {
     max-width: 100% !important;
+  }
+
+  /* An embed directly in a wrapping column: a percentage width or max-width
+     would resolve against the wrapping body (Chrome grows it with the body;
+     WebKit sizes the column as if it were 0 wide), so give it the column
+     width instead */
+  :where(.hcol-scroll:not(.hcol-scroll--wide)) .hcol-body > :is(iframe, video):not(.giscus-frame):not(.giscus) {
+    width: 560px !important;
+    max-width: 560px !important;
   }
 
   /* Wide columns: media sized against the viewport */
@@ -244,6 +306,29 @@
     left: auto;
     translate: none;
     width: auto;
+  }
+
+  /* Short landscape (phone on its side): a wide column's caption quote sits
+     to the right of its picture, bottom-aligned, instead of below the fold */
+  @media (max-height: 32rem) {
+    .hcol-scroll--wide .hcol-body:has(> p:first-child img, > img:first-child, > .photo-row:first-child):has(> blockquote) {
+      display: flex;
+      align-items: flex-end;
+      gap: var(--space-lg);
+      max-width: none;
+    }
+
+    .hcol-scroll--wide .hcol-body:has(> p:first-child img, > img:first-child, > .photo-row:first-child):has(> blockquote) > :first-child {
+      flex-shrink: 0;
+      margin-bottom: 0;
+    }
+
+    .hcol-scroll--wide .hcol-body:has(> p:first-child img, > img:first-child, > .photo-row:first-child) > blockquote {
+      flex-shrink: 0;
+      width: max-content;
+      max-width: 17em;
+      margin: 0;
+    }
   }
 
   /* Archive columns hidden by default in landscape too.

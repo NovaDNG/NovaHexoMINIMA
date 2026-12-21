@@ -63,9 +63,9 @@
   %>
   <title><%= title %></title>
   <% if (config.sitemap) { %>
-  <link rel="sitemap" href="<%-config.url + config.sitemap.path %>" />
+  <link rel="sitemap" type="application/xml" href="<%= full_url_for(config.sitemap.path) %>" />
   <% } %>
-  <link rel="canonical" href="<%= url.replace(/index\.html$/, '').replace(/index\.html$/, '') %>">
+  <link rel="canonical" href="<%= url.replace(/index\.html$/, '').replace(/\.html$/, '') %>">
   <meta name="description" content="<%= pageDescription %>">
   <% if (page.noindex) { %>
   <meta name="robots" content="noindex">
@@ -76,16 +76,16 @@
   <meta name="author" content="<%- config.author %>">
   <meta property="og:image" content="<%= ogImage %>">
   <meta property="og:site_name" content="<%= config.title %>" />
-  <meta property="og:type" content="article" />
+  <meta property="og:type" content="<%= page.og_type || 'article' %>" />
   <meta property="og:title" content="<%= title %>" />
   <meta property="og:description" content="<%= pageDescription %>">
-  <meta property="og:url" content="<%= url.replace(/index\.html$/, '').replace(/index\.html$/, '') %>" />
+  <meta property="og:url" content="<%= url.replace(/index\.html$/, '').replace(/\.html$/, '') %>" />
 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="<%= title %>">
   <meta name="twitter:description" content="<%= pageDescription %>">
   <meta name="twitter:image" content="<%= ogImage %>">
-  <meta name="twitter:url" content="<%= url.replace(/index\.html$/, '').replace(/index\.html$/, '') %>" />
+  <meta name="twitter:url" content="<%= url.replace(/index\.html$/, '').replace(/\.html$/, '') %>" />
 
   <!-- Mobile Specific Metas
   –––––––––––––––––––––––––––––––––––––––––––––––––– -->
@@ -436,6 +436,31 @@
       } else {
         sweep();
       }
+    })();
+  </script>
+
+  <script>
+    // Landscape columns that wrap (.hcol-body, .archive-post-list: a vertical-lr
+    // flex body in a horizontal column): WebKit doesn't widen the column when
+    // its body re-wraps (window resized, web font arrived), so the next column
+    // overlaps it. When a body changes size, rebuild its column's box with a
+    // display round trip before paint, keeping the scroll position.
+    (function () {
+      var scroller = document.querySelector('.hcol-scroll, .archive-scroll');
+      if (!scroller) return;
+      var landscape = window.matchMedia('(orientation: landscape)');
+      var ro = new ResizeObserver(function (entries) {
+        if (!landscape.matches) return;
+        var x = scroller.scrollLeft;
+        entries.forEach(function (entry) {
+          var column = entry.target.parentElement;
+          column.style.display = 'block';
+          column.offsetWidth;
+          column.style.display = '';
+        });
+        scroller.scrollLeft = x;
+      });
+      document.querySelectorAll('.hcol-body, .archive-post-list').forEach(function (body) { ro.observe(body); });
     })();
   </script>
 
