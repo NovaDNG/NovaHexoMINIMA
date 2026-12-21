@@ -13,7 +13,7 @@
   font-family: "Redaction-Bold", "MetroSungPlus-TC", toppan-bunkyu-midashi-min-st, ten-mincho, "HYXuanSong", "FZYouSongJ GBK", "Source Han Serif", "Noto Serif TC", -apple-system, BlinkMacSystemFont, serif;
   font-weight: 400;
   font-size: 2.33rem;
-  letter-spacing: 0.015em;
+  letter-spacing: 0.015rem;
   margin: 1em 0 0.5em;
   text-align: start;
   color: currentColor;
@@ -155,7 +155,7 @@
     font-family: "Redaction-Bold", "MetroSungPlus-TC", toppan-bunkyu-midashi-min-st, ten-mincho, "HYXuanSong", "FZYouSongJ GBK", "Source Han Serif", "Noto Serif TC", -apple-system, BlinkMacSystemFont, serif;
     font-size: 3.33rem;
     font-weight: 400;
-    letter-spacing: 0.015em;
+    letter-spacing: 0.015rem;
     color: color-mix(in srgb, currentColor 56%, transparent);
     flex-shrink: 0;
     padding: 2px 0 0 0;

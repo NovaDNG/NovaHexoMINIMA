@@ -826,7 +826,7 @@ p[data-mm] {
     color: color-mix(in srgb, currentColor 67%, transparent);
     line-height: 1.66;
     white-space: nowrap;
-    letter-spacing: 0.03em;
+    letter-spacing: 0.03rem;
     pointer-events: none;
     text-transform: none;
 }
@@ -2012,12 +2012,41 @@ details:where(:not(.tategaki-content details)) > :last-child:where(:not(:has(img
     font-family: toppan-bunkyu-midashi-min-st, ten-mincho, MetroSungPlus-TC, "HYXuanSong", "FZYouSongJ GBK", "Source Han Serif", "Noto Serif TC", -apple-system, BlinkMacSystemFont, serif;
     font-size: 2.33em;
 /*    font-weight: 900; */
-    letter-spacing: 0.15em;
+    letter-spacing: 0.15rem;
     /* Match the muted color treatment used by .lit elsewhere */
     color: color-mix(in srgb, currentColor 56%, transparent);
     flex-shrink: 0;
     padding: 2px 0 0 0;
     line-height: 1;
+}
+
+/* On devices with a mouse, hovering the label crossfades the 大字 year
+   (弐零弐陸) to plain kanji (二〇二六) in 0.33s; touch devices show only the
+   大字. Both sit in one grid cell. */
+.archive-year-label .year-swap__alt {
+    display: none;
+}
+
+@media (hover: hover) {
+    .archive-year-label .year-swap {
+        display: inline-grid;
+        justify-items: start;
+    }
+
+    .archive-year-label .year-swap > * {
+        display: block;
+        grid-area: 1 / 1;
+        transition: opacity 0.33s;
+    }
+
+    .archive-year-label .year-swap__alt,
+    .archive-year-label:hover .year-swap > :first-child {
+        opacity: 0;
+    }
+
+    .archive-year-label:hover .year-swap__alt {
+        opacity: 1;
+    }
 }
 
 .archive-post-list {

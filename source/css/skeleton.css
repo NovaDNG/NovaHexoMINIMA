@@ -210,7 +210,7 @@ body {
     font-size: 1.075rem;
     /* currently ems cause chrome bug misinterpreting rems on body element */
     line-height: 1.67;
-    letter-spacing: 0.013em;
+    letter-spacing: 0.013rem;
     font-weight: 400;
     font-family:
         "iA Writer Quattro V",

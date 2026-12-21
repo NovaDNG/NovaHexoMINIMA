@@ -9,6 +9,13 @@ function toFormalYear(year) {
   return String(year).split('').map(function(d) { return FORMAL_DIGITS[+d]; }).join('');
 }
 
+/* Plain kanji year (二〇二六): on devices with a mouse, hovering the label
+   crossfades the 大字 year to it (custom.css .archive-year-label .year-swap). */
+var PLAIN_DIGITS = '〇一二三四五六七八九';
+function toPlainYear(year) {
+  return String(year).split('').map(function(d) { return PLAIN_DIGITS[+d]; }).join('');
+}
+
 /* ── Post source ────────────────────────────────────────────────────────
    site.posts (all posts) replaces page.posts (current paginated slice).
    Pagination is intentionally removed: year-grouping requires the full
@@ -46,7 +53,7 @@ var currentYear = null;
 
     <%# Flex row: vertical year label (left) + post list (right) %>
     <div class="archive-year-group">
-      <div class="archive-year-label"><%- toFormalYear(postYear) %></div>
+      <div class="archive-year-label"><span class="year-swap"><span><%- toFormalYear(postYear) %></span><span class="year-swap__alt" aria-hidden="true"><%- toPlainYear(postYear) %></span></span></div>
       <div class="archive-post-list">
   <% } %>
 
