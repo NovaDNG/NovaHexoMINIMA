@@ -221,6 +221,10 @@
   <!-- Custom Theme Color Style
   –––––––––––––––––––––––––––––––––––––––––––––––––– -->
   <%- partial('partial/tcolor') %>
+  <% if (page.page_css) { %>
+  <%# front matter `page_css`: a stylesheet for this page only, after every theme rule %>
+  <%- css(page.page_css) %>
+  <% } %>
 
   <script data-goatcounter="https://novadng.goatcounter.com/count"
         async src="https://gc.zgo.at/count.js"></script>
@@ -228,7 +232,9 @@
 </head>
 
 <body<% if (isYoishigureIndex) { %> class="page-yoishigure"<% } else if (isYoishigureSub) { %> class="page-yoishigure page-yoishigure-sub"<% } %>>
+  <% if (!page.column_nav) { %><%# column_nav pages have nothing before <main> to skip %>
   <a class="skip-link visually-hidden-focusable" href="#main-content">Skip to content</a>
+  <% } %>
   <%
     var isPageOrPost = page.layout === 'post' || page.layout === 'page' || page.layout === 'horizoncolumns';
     var hasPageBreadcrumb = false;
@@ -239,7 +245,7 @@
       // Keep in sync with partial/path_breadcrumb.ejs: OMIT_LEVELS=1 and >=2 visible levels.
       hasPageBreadcrumb = segments.length >= 2;
     }
-    // horizoncolumns pages with column_nav render their own bottom nav instead of the side rail
+    // horizoncolumns pages with column_nav use their column labels as the nav instead of the side rail
     if (page.layout === 'horizoncolumns' && page.column_nav) hasPageBreadcrumb = true;
   %>
   <div class="container">

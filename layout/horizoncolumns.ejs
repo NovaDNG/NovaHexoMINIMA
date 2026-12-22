@@ -142,14 +142,50 @@ if (archiveChunks.length > 0) {
     }
   });
 }
+
+/* ── 6. column_nav: the labels double as the section nav ─────────────── */
+/* Every column from the first label on goes into one .hcol-list, where the page's own CSS
+   can hold the labels at the screen edges; a bare column joins the label before it. */
+var listed = [];
+if (page.column_nav) {
+  columns = columns.filter(function (col) {
+    if (col.type === 'labeled') {
+      /* The label text moves into its own #anchor link, without the title tooltip */
+      col.label = col.label.replace(/(<a [^>]*class="headerlink"[^>]*>)<\/a>([\s\S]*)/, '$1$2</a>').replace(/ title="[^"]*"/, '');
+      col.bodies = [col];
+      listed.push(col);
+    } else if (col.type === 'bare' && listed.length) {
+      listed[listed.length - 1].bodies.push(col);
+    } else {
+      return true;
+    }
+    /* The browser's lazy-load margin doesn't reach into the horizontal scroller: a lazy image
+       there would start loading only once it is on screen */
+    col.body = col.body.replace(/<img /g, '<img loading="eager" fetchpriority="low" ');
+  });
+}
+/* column_nav_archive: 過去公演 → the year columns (二〇二六 …, the last ones) share the last slot:
+   the CSS shows this text there until each year's column arrives. */
+var lastSlot = listed.length - 1;
+function isYear(col) { return page.column_nav_archive && /^[〇一二三四五六七八九]{4}$/.test(col.id); }
+listed.forEach(function (col, i) { if (isYear(col)) lastSlot = Math.min(lastSlot, i); });
+/* Each column's slot among the held labels, the names of its own and the previous year's view
+   timeline, and how many columns follow, for the CSS */
+function columnVars(i) {
+  return '--i: ' + Math.min(i, lastSlot) + '; --column: --hcol-' + i +
+    (i > lastSlot ? '; --previous: --hcol-' + (i - 1) : '') + '; --rest: ' + (listed.length - 1 - i);
+}
+var scrollVars = listed.length ? '--hcol-count: ' + (lastSlot + 1) + '; --hcol-last: --hcol-' + (listed.length - 1) +
+  (page.column_nav_archive ? "; --hcol-archive: '" + page.column_nav_archive + "'" : '') +
+  '; timeline-scope: --hcol-list' + listed.map(function (col, i) { return ', --hcol-' + i; }).join('') : '';
 %>
 
 <h1 class="mt-3 page-title"><%- page.title %></h1>
 
 <%- restoreDetails(preamble) %>
 
-<% if (columns.length) { %>
-<div class="hcol-scroll<%= page.wide_columns ? ' hcol-scroll--wide' : '' %>">
+<% if (columns.length || listed.length) { %>
+<div class="hcol-scroll<%= page.wide_columns ? ' hcol-scroll--wide' : '' %>"<% if (scrollVars) { %> style="<%- scrollVars %>"<% } %>>
 <% columns.forEach(function(col) { %>
   <% if (col.type === 'labeled') { %>
   <div class="hcol-group<%= col.ruled ? ' hcol-group--ruled' : '' %>">
@@ -173,64 +209,62 @@ if (archiveChunks.length > 0) {
   </div>
   <% } %>
 <% }); %>
+<% if (listed.length) { %>
+  <div class="hcol-list">
+    <% listed.forEach(function (col, i) { %>
+    <h2 class="hcol-label<%= isYear(col) ? ' hcol-label--archive' : '' %>" style="<%= columnVars(i) %>"><%- col.label %></h2>
+    <div class="hcol-column" id="<%= col.id %>" style="<%= columnVars(i) %>">
+      <% col.bodies.forEach(function (part) { %>
+      <div class="hcol-body<%= part.doubleEmbed ? ' hcol-body--double' : '' %>"><%- part.body %></div>
+      <% }); %>
+    </div>
+    <% }); %>
+  </div>
+  <% ['start', 'end'].forEach(function (side) { %>
+  <div class="hcol-veil hcol-veil--<%= side %>" aria-hidden="true"><% listed.slice(0, lastSlot + 1).forEach(function (col, i) { %><i style="<%= columnVars(i) %>"></i><% }); %></div>
+  <% }); %>
+<% } %>
 </div>
 <%- partial('partial/horizoncolumns_script') %>
 <% } %>
 
-<% if (page.column_nav) {
-  /* Bottom section nav (column_nav: true): one link per labeled column.
-     Kanji-numeral year labels (二〇二六) are shown as Arabic years; the kanji
-     form is kept in a hidden span so a page can show it instead (e.g. a vertical rail).
-     A <small> note after a label (the era year) is left out of the link. */
-  var FORMAL = '〇一二三四五六七八九';
-  var navItems = columns.filter(function (c) { return c.type === 'labeled' && c.id; }).map(function (c) {
-    var text = strip_html(c.label.replace(/<small[\s\S]*?<\/small>/gi, '')).trim();
-    var formal = '';
-    if (/^[〇一二三四五六七八九]{4}$/.test(text)) {
-      formal = text;
-      text = text.split('').map(function (ch) { return FORMAL.indexOf(ch); }).join('');
-    }
-    return { id: c.id, text: text, formal: formal };
-  });
-  /* column_nav_archive: 過去公演 → the run of year columns becomes one link to the newest year. */
-  if (page.column_nav_archive) {
-    navItems = navItems.filter(function (n, i, a) { return !(n.formal && a[i - 1] && a[i - 1].formal); })
-      .map(function (n) { return n.formal ? { id: n.id, text: page.column_nav_archive, formal: '' } : n; });
-  }
-%>
-<% if (navItems.length) { %>
-<nav class="depth-breadcrumb depth-breadcrumb--sections" aria-label="Page sections">
-  <ol class="depth-breadcrumb__list">
-    <% navItems.forEach(function (n) { %>
-    <li><a href="#<%= n.id %>"><% if (n.formal) { %><span class="depth-breadcrumb__arabic"><%= n.text %></span><span class="depth-breadcrumb__formal"><%= n.formal %></span><% } else { %><%= n.text %><% } %></a></li>
-    <% }) %>
-  </ol>
-</nav>
+<% if (listed.length) { %>
 <script>
-  /* Landscape: bring the target column to the scroller's start edge instead
-     of the browser default (nearest edge), and the scroller into view. */
+  /* A #link to a column (and a URL opened with its #hash) brings the column to the start edge,
+     where the browser would only bring it into view in landscape. The CSS's scroll-margin
+     leaves room for its label. */
   (function () {
-    var nav = document.querySelector('.depth-breadcrumb--sections');
-    var scroller = document.querySelector('.hcol-scroll');
-    if (!nav || !scroller) return;
-    var landscape = window.matchMedia('(orientation: landscape)');
+    function align(hash, behavior) {
+      var column = document.getElementById(decodeURIComponent(hash.slice(1)));
+      if (!column || !column.matches('.hcol-column')) return false;
+      column.scrollIntoView({ behavior: behavior, block: 'start', inline: 'start' });
+      return true;
+    }
     document.addEventListener('click', function (e) {
       var a = e.target.closest('a[href^="#"]');
-      if (!a || !landscape.matches) return;
-      var label = document.getElementById(decodeURIComponent(a.hash.slice(1)));
-      var group = label && label.closest('.hcol-group');
-      var first = scroller.querySelector('.hcol-group');
-      if (!group || !first) return;
-      e.preventDefault();
+      if (!a) return;
       var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      var behavior = reduce ? 'auto' : 'smooth';
-      scroller.scrollTo({ left: group.offsetLeft - first.offsetLeft, behavior: behavior });
-      window.scrollTo({ top: scroller.getBoundingClientRect().top + window.scrollY - 24, behavior: behavior });
+      if (!align(a.hash, reduce ? 'instant' : 'smooth')) return;
+      e.preventDefault();
       history.replaceState(null, '', a.hash);
+    });
+    if (!location.hash) return;
+    /* Again after load and whenever web fonts change the column sizes, until the visitor moves. */
+    function alignToHash() {
+      align(location.hash, 'instant');
+    }
+    function stop() {
+      window.removeEventListener('load', alignToHash);
+      document.fonts.removeEventListener('loadingdone', alignToHash);
+    }
+    alignToHash();
+    window.addEventListener('load', alignToHash);
+    document.fonts.addEventListener('loadingdone', alignToHash);
+    ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function (type) {
+      window.addEventListener(type, stop, { once: true, passive: true });
     });
   })();
 </script>
-<% } %>
 <% } %>
 
 <%- partial('partial/giscus') %>
