@@ -9,20 +9,22 @@ function isNavCurrent(targetPath) {
 
   return currentPath === normalizedTarget || currentPath.indexOf(normalizedTarget + '/') === 0;
 }
+
+var navIndex = 0;
 %>
 
 <ul class="nav-list">
-  <li><a href="<%= config.root %>"<% if (is_home()) { %> class="is-active" aria-current="page"<% } %>>Home</a></li>
+  <li style="--nav-fill: --nav-<%= navIndex++ %>"><a href="<%= config.root %>"<% if (is_home()) { %> class="is-active" aria-current="page"<% } %>>Home</a></li>
 <% for (name in theme.menu) { %>
   <% if (theme.menu[name]) { %>
-  <li><a href="<%- url_for(theme.menu[name]) %>"<% if (isNavCurrent(theme.menu[name])) { %> class="is-active" aria-current="page"<% } %>><%- name %></a></li>
+  <li style="--nav-fill: --nav-<%= navIndex++ %>"><a href="<%- url_for(theme.menu[name]) %>"<% if (isNavCurrent(theme.menu[name])) { %> class="is-active" aria-current="page"<% } %>><%- name %></a></li>
   <% } %>
 <% } %>
 <% if (theme.email) { %>
   <% if (typeof obfuscate === "function") { %>
-    <li><a href="mailto:<%- obfuscate(theme.email) %>" target="_blank" rel="noopener noreferrer">Email</a></li>
+    <li style="--nav-fill: --nav-<%= navIndex++ %>"><a href="mailto:<%- obfuscate(theme.email) %>" target="_blank" rel="noopener noreferrer">Email</a></li>
   <% } else { %>
-    <li><a href="mailto:<%= theme.email %>" target="_blank" rel="noopener noreferrer">Email</a></li>
+    <li style="--nav-fill: --nav-<%= navIndex++ %>"><a href="mailto:<%= theme.email %>" target="_blank" rel="noopener noreferrer">Email</a></li>
   <% } %>
 <% } %>
 </ul>

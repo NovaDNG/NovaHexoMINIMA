@@ -29,6 +29,21 @@
       requestAnimationFrame(tick);
     }
 
+    // preventDefault() alone can't keep the page from moving up and down: Safari
+    // ignores it for a whole trackpad gesture when the gesture's first event was
+    // let through or took over 50ms to answer. So between the two ends the
+    // scroller keeps vertical scrolling to itself. Not on touch screens, where a
+    // vertical swipe is how the page scrolls.
+    if (window.matchMedia('(pointer: fine)').matches) {
+      var holdVertical = function () {
+        var inside = el.scrollLeft > 0.5 && el.scrollLeft < el.scrollWidth - el.clientWidth - 0.5;
+        el.style.overscrollBehaviorY = inside ? 'contain' : '';
+      };
+      el.addEventListener('scroll', holdVertical, { passive: true });
+      window.addEventListener('resize', holdVertical);
+      holdVertical();
+    }
+
     return function addVelocity(delta) {
       if (reducedMotion && reducedMotion.matches) {
         var maxScrollLeft = el.scrollWidth - el.clientWidth;

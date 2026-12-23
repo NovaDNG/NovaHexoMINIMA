@@ -24,6 +24,7 @@
     --space-2xl: 3rem;          /* 48px — heading start, site title, footer end */
     --space-rail: 4.25rem;      /* 68px — clearance under fixed rails/float nav */
     --space-3xl: 5rem;          /* 80px */
+    --rail-width: 2.08125rem;   /* nav rail (#pheader), set by its logo; also the .edge-veil strips */
 }
 
 html {
@@ -1521,11 +1522,28 @@ html.darkmode #logoDark {
         backdrop-filter: none;
         border-radius: 0;
         animation: none;
+        /* Shown as the inverse of whatever is underneath. Difference turns white
+           into the inverse and leaves black invisible, so the light theme's
+           dark ink (and red accent) is inverted first to come out as itself. */
+        mix-blend-mode: difference;
+        color: #000;
+        filter: invert(1);
+    }
+
+    html.darkmode #pheader.pheader {
+        color: #fff;
+        filter: none;
+    }
+
+    /* Per item, so that the filled links can stay opaque */
+    #pheader.pheader > .row,
+    #pheader.pheader .nav-list a {
         opacity: 0.56;
         transition: opacity 0.2s ease;
     }
 
-    #pheader.pheader:hover {
+    #pheader.pheader:hover > .row,
+    #pheader.pheader:hover .nav-list a {
         opacity: 1;
     }
 
@@ -1540,13 +1558,12 @@ html.darkmode #logoDark {
         z-index: 21;
     }
 
-    /* Exception — horizontal-scroll (horizoncolumns) pages: the scroll stage
-       (.hcol-scroll) is full-viewport-width AND interactive, so as part of the
-       raised .trans layer it would blanket the rail and swallow every nav click.
-       There's no gutter to fall back on here, so lift the rail back above the
-       content on these pages — the nav's usability wins over pictures-over-rail
-       (which is a photo-post nicety, irrelevant on a horizontal scroller). */
-    body:has(.hcol-scroll) #pheader.pheader {
+    /* Exception — pages with a horizontal scroller (horizoncolumns, tategaki
+       posts): the scroll stage is full-viewport-width AND interactive, so as
+       part of the raised .trans layer it would blanket the rail and swallow
+       every nav click. Lift the rail back above it; .edge-veil--end (21)
+       blurs what passes underneath. */
+    body:has(.hcol-scroll, .tategaki-scroll) #pheader.pheader {
         z-index: 22;
     }
 
@@ -1602,7 +1619,7 @@ html.darkmode #logoDark {
         );
         background-size: 200% 100%;
         background-position: 100% 0;   /* rest: transparent half shown */
-        transition: background-position 0.2s ease-out;
+        transition: background-position 0.2s ease-out, opacity 0.2s ease;
         text-decoration: none;         /* drop the resting underline */
     }
     #pheader.pheader .nine.columns.nav a:hover:not(.icon),
@@ -1610,6 +1627,60 @@ html.darkmode #logoDark {
     #pheader.pheader .nine.columns.nav a.is-active:not(.icon),
     #pheader.pheader .nine.columns.nav a[aria-current="page"]:not(.icon) {
         background-position: 0 0;      /* filled: accent swept in from the left */
+    }
+
+    /* The fill in plain colors: anything inside the rail is blended, so the red
+       and its label are drawn by .nav-fill (after the rail in layout.ejs), on
+       top of the link. Browsers without anchors keep the fill above. */
+    @supports (anchor-name: --a) {
+        #pheader.pheader .nine.columns.nav a:not(.icon) {
+            background-image: none;
+            color: inherit;
+        }
+
+        /* What .nav-fill follows: a strip that grows from the left on hover */
+        #pheader.pheader .nav-list a::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            anchor-name: var(--nav-fill);
+            transition: width 0.2s ease-out;
+        }
+
+        #pheader.pheader .nav-list a:is([aria-current="page"], :focus-visible, :hover)::before {
+            width: 100%;
+        }
+
+        .nav-fill {
+            position: fixed;
+            position-anchor: var(--nav-fill);
+            inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+            z-index: 20; /* with the rail, which comes first */
+            overflow: hidden;
+            background: #E2001A;
+            border-radius: 2px;
+            color: #eae6e2;
+            font-family: "Berkeley Mono", -apple-system, BlinkMacSystemFont, sans-serif;
+            font-style: normal;
+            pointer-events: none;
+        }
+
+        body:has(.hcol-scroll, .tategaki-scroll) .nav-fill {
+            z-index: 22;
+        }
+
+        .nav-fill > span {
+            position: absolute;
+            top: 0;
+            left: 0;
+            writing-mode: vertical-rl;
+            line-height: normal; /* as wide as the link's own box */
+            text-box: trim-both text;
+            white-space: nowrap;
+        }
     }
 
     /* B: theme switch above the title */
@@ -1643,7 +1714,7 @@ html.darkmode #logoDark {
     }
     #pheader.pheader #logoLight,
     #pheader.pheader #logoDark {
-        width: 2.08125rem;
+        width: var(--rail-width);
         max-width: none;
         height: auto;
         aspect-ratio: 1 / 1;
@@ -2073,28 +2144,6 @@ details:where(:not(.tategaki-content details)) > :last-child:where(:not(:has(img
     line-height: 1.1;
 }
 
-@property --left-fade {
-    syntax: '<length>';
-    inherits: false;
-    initial-value: 0px;
-}
-
-@property --right-fade {
-    syntax: '<length>';
-    inherits: false;
-    initial-value: 0px;
-}
-
-@keyframes archive-fade-left {
-    0% { --left-fade: 0px; }
-    1%, 100% { --left-fade: 1vw; }
-}
-
-@keyframes archive-fade-right {
-    0%, 99% { --right-fade: 1vw; }
-    100% { --right-fade: 0px; }
-}
-
 /* ── Archive: landscape horizontal scroll columns ───────────────────────
    On landscape screens (width > height) the .archive-scroll wrapper
    becomes a horizontal flex container. Each .archive-year-group is a
@@ -2125,7 +2174,7 @@ details:where(:not(.tategaki-content details)) > :last-child:where(:not(:has(img
         display: flex;
         flex-direction: row;
         overflow-x: auto;
-        overflow-y: clip;
+        overflow-y: hidden; /* not clip: scroll_momentum.ejs sets overscroll-behavior-y, which Chrome ignores with it */
         align-items: flex-start; /* columns pin to top, not stretch to tallest */
         gap: var(--space-xl);
         /* Full-bleed: escape the centered .container (same 100vw pattern as
@@ -2143,32 +2192,7 @@ details:where(:not(.tategaki-content details)) > :last-child:where(:not(:has(img
         padding-left: max(32px, calc(50vw - 352px - 2.33em - 1.15rem));
         padding-right: 32px;
         box-sizing: border-box;
-        --left-fade: 0px;
-        --right-fade: 0px;
-        mask-image: linear-gradient(
-            to right,
-            transparent 0,
-            black var(--left-fade),
-            black calc(100% - var(--right-fade)),
-            transparent 100%
-            );
-    }
-
-    .archive-scroll.fade-left {
-        --left-fade: 1vw;
-    }
-
-    .archive-scroll.fade-right {
-        --right-fade: 1vw;
-    }
-
-    @supports (animation-timeline: scroll()) {
-        .archive-scroll {
-            animation:
-                archive-fade-left 1s linear both,
-                archive-fade-right 1s linear both;
-            animation-timeline: scroll(self inline), scroll(self inline);
-        }
+        scroll-timeline: --edge-scroll inline; /* drives .edge-veil */
     }
 
     /* Remove the vertical gap used in the stacked layout — horizontal
@@ -2204,6 +2228,120 @@ details:where(:not(.tategaki-content details)) > :last-child:where(:not(:has(img
     height: auto;
     display: block; /* prevents small spacing gaps */
     }
+}
+
+/* ── Edge veils: progressive blur at the sides of a horizontal scroller ──
+   One strip per side, as wide as the nav rail (#pheader), which sits on top
+   of the right one. Four layers stack from the content outwards, each blurring
+   more. They render outside .trans, whose entry animation would trap fixed
+   elements, so <body> carries the scroller's timeline over to them.
+   The fade is on the layers: opacity on the strip would turn their
+   backdrop-filter off. Browsers without scroll timelines use the
+   .fade-left/.fade-right classes set by the page scripts. */
+.edge-veil {
+    --veil-color: #eae6e2;
+    display: none;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    z-index: 21; /* above the content, below the rail (22) */
+    width: var(--rail-width);
+    pointer-events: none;
+}
+
+html.darkmode .edge-veil {
+    --veil-color: rgb(25, 25, 26);
+}
+
+/* Shown where the page scrolls sideways: columns in landscape, tategaki
+   above its mobile fallback (user.css) */
+@media screen and (orientation: landscape) {
+    body:has(.hcol-scroll, .archive-scroll) .edge-veil {
+        display: block;
+    }
+}
+
+@media screen and (min-width: 901px) {
+    body:has(.tategaki-scroll) .edge-veil {
+        display: block;
+    }
+
+    /* Tategaki posts: the text runs to the screen edges, under the veils and
+       the rail, instead of fading out 2vw before them. The 2vw goes into the
+       padding, so text at rest stays where it was. */
+    body:has(.edge-veil) .tategaki-stage {
+        width: 100vw;
+        max-width: 100vw;
+        margin-inline: calc(50% - 50vw);
+    }
+
+    body:has(.edge-veil) .tategaki-scroll {
+        scrollbar-gutter: auto;
+        mask-image: none;
+        animation: none;
+        scroll-timeline: --edge-scroll inline;
+    }
+
+    body:has(.edge-veil) .tategaki-content {
+        padding-right: 4vw;
+        padding-left: 3vw;
+    }
+}
+
+body:has(.edge-veil) {
+    timeline-scope: --edge-scroll;
+}
+
+.edge-veil--start {
+    --to-edge: to left;
+    left: 0;
+}
+
+.edge-veil--end {
+    --to-edge: to right;
+    right: 0;
+}
+
+.edge-veil > b {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    backdrop-filter: blur(var(--blur));
+    mask-image: linear-gradient(var(--to-edge), transparent var(--from), black calc(var(--from) + 20%));
+    animation: edge-veil-show linear both;
+    animation-timeline: --edge-scroll;
+    animation-range: 0 var(--rail-width);
+}
+
+.edge-veil--end > b {
+    animation-direction: reverse;
+    animation-range: calc(100% - var(--rail-width)) 100%;
+}
+
+.edge-veil > b:nth-child(1) {
+    --blur: 1px;
+    --from: 0%;
+    background: linear-gradient(var(--to-edge), transparent, color-mix(in srgb, var(--veil-color) 33%, transparent));
+}
+
+.edge-veil > b:nth-child(2) { --blur: 2px; --from: 33%; }
+.edge-veil > b:nth-child(3) { --blur: 4px; --from: 56%; }
+.edge-veil > b:nth-child(4) { --blur: 16px; --from: 87%; }
+
+@supports not (animation-timeline: scroll()) {
+    .edge-veil > b {
+        animation: none;
+    }
+
+    body:has(.fade-left) .edge-veil--start > b,
+    body:has(.fade-right) .edge-veil--end > b {
+        opacity: 1;
+    }
+}
+
+@keyframes edge-veil-show {
+    from { opacity: 0; }
+    to { opacity: 1; }
 }
 
 /* ============================================================
@@ -2358,8 +2496,9 @@ html.darkmode .yoi-inline-panel {
     .svg-hov,
     #logoLight,
     #logoDark,
-    #pheader.pheader,
+    #pheader.pheader > .row,
     #pheader.pheader .nine.columns.nav a:not(.icon),
+    #pheader.pheader .nav-list a::before,
     .yoi-inline-panel,
     .yoi-inline-panel__frame {
         transition: none;

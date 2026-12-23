@@ -221,7 +221,7 @@ var scrollVars = listed.length ? '--hcol-count: ' + (lastSlot + 1) + '; --hcol-l
     <% }); %>
   </div>
   <% ['start', 'end'].forEach(function (side) { %>
-  <div class="hcol-veil hcol-veil--<%= side %>" aria-hidden="true"><% listed.slice(0, lastSlot + 1).forEach(function (col, i) { %><i style="<%= columnVars(i) %>"></i><% }); %></div>
+  <div class="hcol-veil hcol-veil--<%= side %>" aria-hidden="true"><b></b><b></b><b></b><b></b><% listed.slice(0, lastSlot + 1).forEach(function (col, i) { %><i style="<%= columnVars(i) %>"></i><% }); %></div>
   <% }); %>
 <% } %>
 </div>

@@ -58,28 +58,6 @@
   }
 }
 
-@property --left-fade {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-
-@property --right-fade {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-
-@keyframes hcol-fade-left {
-  0% { --left-fade: 0px; }
-  1%, 100% { --left-fade: 1.67vw; }
-}
-
-@keyframes hcol-fade-right {
-  0%, 99% { --right-fade: 1.67vw; }
-  100% { --right-fade: 0px; }
-}
-
 /* Archive columns: hidden until toggled */
 .hcol-group--archived {
   display: none;
@@ -103,7 +81,7 @@
     display: flex;
     flex-direction: row;
     overflow-x: auto;
-    overflow-y: clip;
+    overflow-y: hidden; /* not clip: scroll_momentum.ejs sets overscroll-behavior-y, which Chrome ignores with it */
     align-items: flex-start;
     gap: var(--space-xl);
     /* Full-bleed */
@@ -113,32 +91,7 @@
     padding-left: max(32px, calc(50vw - 352px - 2.33em - 1.15rem));
     padding-right: 32px;
     box-sizing: border-box;
-    --left-fade: 0px;
-    --right-fade: 0px;
-    mask-image: linear-gradient(
-            to right,
-            transparent 0,
-            black var(--left-fade),
-            black calc(100% - var(--right-fade)),
-            transparent 100%
-            );
-  }
-
-  .hcol-scroll.fade-left {
-    --left-fade: 1.67vw;
-  }
-
-  .hcol-scroll.fade-right {
-    --right-fade: 1.67vw;
-  }
-
-  @supports (animation-timeline: scroll()) {
-    .hcol-scroll {
-      animation:
-        hcol-fade-left 1s linear both,
-        hcol-fade-right 1s linear both;
-      animation-timeline: scroll(self inline), scroll(self inline);
-    }
+    scroll-timeline: --edge-scroll inline; /* drives .edge-veil (custom.css) */
   }
 
   .hcol-group {
