@@ -45,6 +45,7 @@
         addVelocity(event.deltaY);
       }, { passive: false });
       window.bindArrowKeyScroll(archiveScroll, addVelocity, function () { return portraitQuery.matches; });
+      window.bindPageKeyScroll(archiveScroll, '.archive-year-group', function () { return portraitQuery.matches; });
     }
   })();
 </script>

@@ -225,7 +225,7 @@ var scrollVars = listed.length ? '--hcol-count: ' + (lastSlot + 1) + '; --hcol-l
   <% }); %>
 <% } %>
 </div>
-<%- partial('partial/horizoncolumns_script') %>
+<%- partial('partial/horizoncolumns_script', { stops: listed.length ? '.hcol-column' : '.hcol-group' }) %>
 <% } %>
 
 <% if (listed.length) { %>
@@ -249,34 +249,6 @@ var scrollVars = listed.length ? '--hcol-count: ' + (lastSlot + 1) + '; --hcol-l
       if (!align(a.hash, scrollBehavior())) return;
       e.preventDefault();
       history.replaceState(null, '', a.hash);
-    });
-    /* Landscape: PageUp/PageDown go to the previous/next column, Home/End to the start/end. The
-       browser would scroll the page, which has nowhere to go; in portrait it does the right thing. */
-    var scroller = document.querySelector('.hcol-scroll');
-    var target = 0, pressedAt = -Infinity;
-    document.addEventListener('keydown', function (e) {
-      if (!/^(PageUp|PageDown|Home|End)$/.test(e.key) || e.defaultPrevented) return;
-      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      if (e.target.closest('input, textarea, select, audio, video')) return;
-      if (window.matchMedia('(orientation: portrait)').matches) return;
-      e.preventDefault();
-      var max = scroller.scrollWidth - scroller.clientWidth;
-      /* A quick second press counts from where the first one is still heading */
-      var from = e.timeStamp - pressedAt < 700 ? target : scroller.scrollLeft;
-      if (e.key === 'Home') target = 0;
-      else if (e.key === 'End') target = max;
-      else {
-        var stops = [0].concat(Array.from(document.querySelectorAll('.hcol-column'), function (column) {
-          return Math.min(max, column.getBoundingClientRect().left + scroller.scrollLeft -
-            parseFloat(getComputedStyle(column).scrollMarginLeft));
-        }), max);
-        target = e.key === 'PageDown'
-          ? stops.find(function (x) { return x > from + 2; })
-          : stops.findLast(function (x) { return x < from - 2; });
-        if (target === undefined) target = from;
-      }
-      pressedAt = e.timeStamp;
-      scroller.scrollTo({ left: target, behavior: scrollBehavior() });
     });
     if (!location.hash) return;
     /* Again after load and whenever web fonts change the column sizes, until the visitor moves. */

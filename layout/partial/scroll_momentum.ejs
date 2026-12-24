@@ -78,4 +78,69 @@
       addVelocity(dir * 12); // ≈100px per press with the momentum friction
     });
   };
+
+  // PageUp/PageDown go to the previous/next column (`columns`, a selector; its
+  // scroll-margin-left is the space left of it), Home/End to the first/last.
+  // Past the last column they scroll the page again, and PageUp first brings
+  // the page back to its top.
+  window.bindPageKeyScroll = function (el, columns, isOff) {
+    var goal = null; // where the last press leads, measured anew on each call
+    var target = 0, pressedAt = -Infinity, timer = 0;
+
+    function start() { return 0; }
+    function end() { return el.scrollWidth - el.clientWidth; }
+    function stopAt(column) {
+      return function () {
+        var left = column.getBoundingClientRect().left + el.scrollLeft - parseFloat(getComputedStyle(column).scrollMarginLeft);
+        return Math.max(0, Math.min(end(), left));
+      };
+    }
+    function go() {
+      target = goal();
+      var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el.scrollTo({ left: target, behavior: reduced ? 'instant' : 'smooth' });
+    }
+    // Lazy images on the way widen their columns as they load, which moves the
+    // goal and can stop a smooth scroll short: once they settle, go on to it.
+    function follow() {
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        if (goal && Math.abs(goal() - el.scrollLeft) > 2) go();
+      }, 150);
+    }
+    function forget() { goal = null; }
+    el.addEventListener('load', follow, true);
+    el.addEventListener('scrollend', follow);
+    ['wheel', 'touchstart', 'pointerdown'].forEach(function (type) {
+      window.addEventListener(type, forget, { passive: true });
+    });
+
+    document.addEventListener('keydown', function (event) {
+      forget();
+      var key = event.key;
+      if (!/^(PageUp|PageDown|Home|End)$/.test(key) || event.defaultPrevented || isOff()) return;
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      var t = event.target;
+      if (t.isContentEditable || (t.closest && t.closest('input, textarea, select, audio, video'))) return;
+      if (end() <= 0 || el.getBoundingClientRect().bottom <= 0) return;
+      // A quick second press counts from where the first one is still heading
+      var from = event.timeStamp - pressedAt < 700 ? target : el.scrollLeft;
+      var forward = key === 'PageDown' || key === 'End';
+      if (forward ? from >= end() - 2 : key === 'PageUp' && window.scrollY > 0) return;
+      if (key !== 'Home') event.preventDefault(); // Home also takes the page to its top
+      if (key === 'Home') goal = start;
+      else if (key === 'End') goal = end;
+      else {
+        // The first column is the start itself; hidden ones (a closed archive) don't count
+        var stops = Array.from(el.querySelectorAll(columns)).filter(function (column) {
+          return column !== el.firstElementChild && column.getClientRects().length;
+        }).map(stopAt);
+        goal = forward
+          ? stops.concat(end).find(function (stop) { return stop() > from + 2; })
+          : [start].concat(stops).reverse().find(function (stop) { return stop() < from - 2; }) || start;
+      }
+      pressedAt = event.timeStamp;
+      go();
+    });
+  };
 </script>

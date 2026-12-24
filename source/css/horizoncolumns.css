@@ -97,6 +97,7 @@
   .hcol-group {
     flex-shrink: 0;
     margin-bottom: 0;
+    scroll-margin-left: var(--space-2xl); /* where PageUp/PageDown stop, clear of the edge veil */
     display: flex;
     gap: 1.15rem;
     align-items: flex-start;

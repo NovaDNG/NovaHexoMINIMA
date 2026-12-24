@@ -2202,6 +2202,7 @@ details:where(:not(.tategaki-content details)) > :last-child:where(:not(:has(img
     .archive-scroll .archive-year-group {
         flex-shrink: 0;
         margin: 0;
+        scroll-margin-left: var(--space-2xl); /* as .hcol-group */
     }
 
     /* A year taller than the screen continues in a second column to the

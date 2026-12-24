@@ -60,6 +60,7 @@
       }, { passive: false });
 
       window.bindArrowKeyScroll(hcolScroll, addVelocity, function () { return portraitQuery.matches; });
+      window.bindPageKeyScroll(hcolScroll, '<%= stops %>', function () { return portraitQuery.matches; });
     }
   })();
 </script>
