@@ -5,13 +5,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const ejs = require('ejs');
+const { splitColumns } = require('../scripts/columns.js');
 
 const LAYOUT = path.join(__dirname, '..', 'layout');
 const src = (p) => fs.readFileSync(path.join(LAYOUT, p), 'utf8');
 const render = (p, locals) => ejs.render(src(p), { partial: () => '', ...locals }, { filename: path.join(LAYOUT, p) });
 
 // ── horizoncolumns.ejs ──────────────────────────────────────────────
-const hcol = (content) => render('horizoncolumns.ejs', { page: { title: 'T', content } });
+const hcol = (content) => render('horizoncolumns.ejs', { page: { title: 'T', content }, split_columns: splitColumns });
 
 test('horizoncolumns: an *** between two sections makes no empty spacer column', () => {
   const html = hcol('<p>intro</p><h3>A</h3><p>a</p>\n<hr>\n<h3>B</h3><p>b</p>');

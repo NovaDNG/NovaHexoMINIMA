@@ -1,0 +1,21 @@
+<script>
+  // Reveal each image's drop shadow only after it loads (see custom.css
+  // img.img-loaded): empty reserved placeholders stay shadowless and the shadow
+  // fades in via the CSS transition. `load` doesn't bubble, so listen in the
+  // capture phase — this also covers images inserted/lazy-loaded later.
+  (function () {
+    function markLoaded(t) { if (t && t.tagName === 'IMG') t.classList.add('img-loaded'); }
+    document.addEventListener('load', function (e) { markLoaded(e.target); }, true);
+    function sweep() {
+      var imgs = document.querySelectorAll('img');
+      for (var i = 0; i < imgs.length; i++) {
+        if (imgs[i].complete && imgs[i].naturalWidth > 0) markLoaded(imgs[i]);
+      }
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', sweep);
+    } else {
+      sweep();
+    }
+  })();
+</script>

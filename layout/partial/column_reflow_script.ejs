@@ -1,0 +1,24 @@
+<script>
+  // Landscape columns that wrap (.hcol-body, .archive-post-list: a vertical-lr
+  // flex body in a horizontal column): WebKit doesn't widen the column when
+  // its body re-wraps (window resized, web font arrived), so the next column
+  // overlaps it. When a body changes size, rebuild its column's box with a
+  // display round trip before paint, keeping the scroll position.
+  (function () {
+    var scroller = document.querySelector('.hcol-scroll, .archive-scroll');
+    if (!scroller) return;
+    var landscape = window.matchMedia('(orientation: landscape)');
+    var ro = new ResizeObserver(function (entries) {
+      if (!landscape.matches) return;
+      var x = scroller.scrollLeft;
+      entries.forEach(function (entry) {
+        var column = entry.target.parentElement;
+        column.style.display = 'block';
+        column.offsetWidth;
+        column.style.display = '';
+      });
+      scroller.scrollLeft = x;
+    });
+    document.querySelectorAll('.hcol-body, .archive-post-list').forEach(function (body) { ro.observe(body); });
+  })();
+</script>

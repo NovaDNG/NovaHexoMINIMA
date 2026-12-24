@@ -25,8 +25,7 @@
   } else if (is_post()){
     title = page.title;
   } else if (is_page()){
-    // front matter `title_suffix: false` drops the " - author" suffix
-    title = page.title_suffix === false ? page.title : page.title + ' - ' + config.author;
+    title = page.title + ' - ' + config.author;
   } else if (is_tag()){
     title = 'Posts Related to ' + page.tag;
   }
@@ -73,15 +72,12 @@
   <% if (config.keywords) { %>
   <meta name="keywords" content="<%= config.keywords %>">
   <% } %>
-  <%# site_meta: false — leave out the site's author, name and feeds %>
-  <% if (page.site_meta !== false) { %>
   <meta name="author" content="<%- config.author %>">
   <meta property="og:site_name" content="<%= config.title %>" />
   <link rel="alternate" href="<%= url_for('atom.xml') %>" title="<%= config.title %>" type="application/atom+xml">
   <link rel="alternate" href="<%= url_for('rss.xml') %>" title="<%= config.title %>" type="application/rss+xml">
-  <% } %>
   <meta property="og:image" content="<%= ogImage %>">
-  <meta property="og:type" content="<%= page.og_type || 'article' %>" />
+  <meta property="og:type" content="article" />
   <meta property="og:title" content="<%= title %>" />
   <meta property="og:description" content="<%= pageDescription %>">
   <meta property="og:url" content="<%= url.replace(/index\.html$/, '').replace(/\.html$/, '') %>" />
@@ -105,27 +101,11 @@
     body { background: transparent; }
   </style>
 
-  <% if (page.darkmode === false) { %>
-  <%# darkmode: false — light-only page: skip the dark-mode switch and tell the browser %>
-  <meta name="color-scheme" content="light">
-  <% } else { %>
   <%- partial('partial/theme_init') %>
-  <% } %>
 
   <!-- Preload fonts
   –––––––––––––––––––––––––––––––––––––––––––––––––– -->
-  <link rel="preconnect" href="https://use.typekit.net" crossorigin>
-  <link rel="preconnect" href="https://p.typekit.net" crossorigin>
-<script>
-  (function(d) {
-    var config = {
-      kitId: 'wgq1qkn',
-      scriptTimeout: 3000,
-      async: true
-    },
-    h=d.documentElement,t=setTimeout(function(){h.className=h.className.replace(/\bwf-loading\b/g,"")+" wf-inactive";},config.scriptTimeout),tk=d.createElement("script"),f=false,s=d.getElementsByTagName("script")[0],a;h.className+=" wf-loading";tk.src='https://use.typekit.net/'+config.kitId+'.js';tk.async=true;tk.onload=tk.onreadystatechange=function(){a=this.readyState;if(f||a&&a!="complete"&&a!="loaded")return;f=true;clearTimeout(t);try{Typekit.load(config)}catch(e){}};s.parentNode.insertBefore(tk,s)
-  })(document);
-</script>
+  <%- partial('partial/typekit') %>
 
   <%
     var isTategakiPage = page.tategaki === true || page.tategaki === 'true';
@@ -226,10 +206,6 @@
   <!-- Custom Theme Color Style
   –––––––––––––––––––––––––––––––––––––––––––––––––– -->
   <%- partial('partial/tcolor') %>
-  <% if (page.page_css) { %>
-  <%# front matter `page_css`: a stylesheet for this page only, after every theme rule %>
-  <%- css(page.page_css) %>
-  <% } %>
 
   <script data-goatcounter="https://novadng.goatcounter.com/count"
         async src="https://gc.zgo.at/count.js"></script>
@@ -237,9 +213,7 @@
 </head>
 
 <body<% if (isYoishigureIndex) { %> class="page-yoishigure"<% } else if (isYoishigureSub) { %> class="page-yoishigure page-yoishigure-sub"<% } %>>
-  <% if (!page.column_nav) { %><%# column_nav pages have nothing before <main> to skip %>
   <a class="skip-link visually-hidden-focusable" href="#main-content">Skip to content</a>
-  <% } %>
   <%
     var isPageOrPost = page.layout === 'post' || page.layout === 'page' || page.layout === 'horizoncolumns';
     var hasPageBreadcrumb = false;
@@ -250,8 +224,6 @@
       // Keep in sync with partial/path_breadcrumb.ejs: OMIT_LEVELS=1 and >=2 visible levels.
       hasPageBreadcrumb = segments.length >= 2;
     }
-    // horizoncolumns pages with column_nav use their column labels as the nav instead of the side rail
-    if (page.layout === 'horizoncolumns' && page.column_nav) hasPageBreadcrumb = true;
   %>
   <div class="container">
     <div class="row">
@@ -265,15 +237,13 @@
             <%- partial('partial/yoishigure_float_nav') %>
             <% } %>
             <%- body %>
-            <% if (page.footer !== false) { %>
             <%- partial('partial/footer') %>
-            <% } %>
           </div>
         </main>
         <% if (isPageOrPost && !hasPageBreadcrumb) { %>
           <%- partial('partial/pheader')  %>
         <% } %>
-        <% if (is_archive() || (page.layout === 'horizoncolumns' && !page.column_nav) || (page.layout === 'post' && isTategakiPage)) { %>
+        <% if (is_archive() || page.layout === 'horizoncolumns' || (page.layout === 'post' && isTategakiPage)) { %>
         <div class="edge-veil edge-veil--start" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
         <div class="edge-veil edge-veil--end" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
         <% } %>
@@ -296,120 +266,7 @@
   <%- partial('partial/post_embed_preview') %>
   <% } %>
   <% if (isPageOrPost) { %>
-  <script>
-    // Print-only link endnotes. On `beforeprint`, each eligible link in the
-    // article gets a superscript number and the URLs are listed (numbered) at
-    // the end of the article; `afterprint` removes everything again, so the
-    // screen view is untouched. Same URL → same number. Existing citation-style
-    // links (<sup><a>1</a></sup>) are renumbered into the same sequence instead
-    // of getting a second marker. Chrome has no CSS `float: footnote`, so these
-    // are endnotes rather than per-page footnotes.
-    (function () {
-      var state = null;
-
-      function cleanUrl(href) {
-        var url = href.replace(/#:~:.*$/, ''); // drop text-fragment directives
-        try { url = decodeURI(url); } catch (e) {}
-        return url;
-      }
-
-      function isEligible(a) {
-        var href = a.getAttribute('href');
-        if (!href || href.charAt(0) === '#' || /^(javascript|mailto|tel):/i.test(href)) return false;
-        if (a.classList.contains('headerlink') || a.classList.contains('icon')) return false;
-        if (a.querySelector('img, svg')) return false;
-        if (a.closest('footer, nav, .post-meta, .giscus, #giscus, .exif, .print-notes')) return false;
-        return a.textContent.trim() !== '';
-      }
-
-      function findInsertionPoint(root) {
-        var anchor = root.querySelector('.post-series-rule') ||
-                     root.querySelector('.post-meta') ||
-                     root.querySelector('.depth-breadcrumb') ||
-                     root.querySelector('#giscus') ||
-                     root.querySelector('.site-footer');
-        if (anchor && anchor.id === 'giscus' && anchor.previousElementSibling &&
-            anchor.previousElementSibling.tagName === 'HR') {
-          anchor = anchor.previousElementSibling;
-        }
-        return anchor && anchor.parentNode === root ? anchor : null;
-      }
-
-      function build() {
-        if (state) return;
-        var root = document.querySelector('.trans');
-        if (!root) return;
-
-        var numbers = {}, notes = [], refs = [], swapped = [];
-        root.querySelectorAll('a[href]').forEach(function (a) {
-          if (!isEligible(a)) return;
-          var url = cleanUrl(a.href);
-          var text = a.textContent.trim();
-          // A bare URL as link text is already readable on paper.
-          if (text === url || text === cleanUrl(a.getAttribute('href'))) return;
-
-          var n = numbers[url];
-          if (!n) {
-            n = notes.length + 1;
-            numbers[url] = n;
-            notes.push({ url: url, title: a.getAttribute('title') || '' });
-          }
-
-          var parent = a.parentElement;
-          if (parent && parent.tagName === 'SUP' && /^\[?\d+\]?$/.test(text)) {
-            swapped.push({ el: a, text: a.textContent });
-            a.textContent = n;
-            return;
-          }
-          var ref = document.createElement('sup');
-          ref.className = 'print-note-ref';
-          ref.textContent = n;
-          a.after(ref);
-          refs.push(ref);
-        });
-
-        if (!notes.length) {
-          state = { refs: refs, swapped: swapped, list: null };
-          return;
-        }
-
-        var section = document.createElement('section');
-        section.className = 'print-notes';
-        section.setAttribute('aria-hidden', 'true');
-        var ol = document.createElement('ol');
-        notes.forEach(function (note) {
-          var li = document.createElement('li');
-          if (note.title) {
-            var label = document.createElement('span');
-            label.className = 'print-notes__title';
-            label.textContent = note.title;
-            li.appendChild(label);
-            li.appendChild(document.createTextNode(' '));
-          }
-          var url = document.createElement('span');
-          url.className = 'print-notes__url';
-          url.textContent = note.url;
-          li.appendChild(url);
-          ol.appendChild(li);
-        });
-        section.appendChild(ol);
-        root.insertBefore(section, findInsertionPoint(root));
-
-        state = { refs: refs, swapped: swapped, list: section };
-      }
-
-      function teardown() {
-        if (!state) return;
-        state.refs.forEach(function (ref) { ref.remove(); });
-        state.swapped.forEach(function (s) { s.el.textContent = s.text; });
-        if (state.list) state.list.remove();
-        state = null;
-      }
-
-      window.addEventListener('beforeprint', build);
-      window.addEventListener('afterprint', teardown);
-    })();
-  </script>
+  <%- partial('partial/print_links_script') %>
   <% } %>
   <script>
     // Non-tategaki <details>: keep outside-click dismiss; sibling exclusivity
@@ -438,160 +295,11 @@
   <%- partial('partial/exif_panel_script') %>
   <% } %>
 
-  <script>
-    // Reveal each image's drop shadow only after it loads (see custom.css
-    // img.img-loaded): empty reserved placeholders stay shadowless and the shadow
-    // fades in via the CSS transition. `load` doesn't bubble, so listen in the
-    // capture phase — this also covers images inserted/lazy-loaded later.
-    (function () {
-      function markLoaded(t) { if (t && t.tagName === 'IMG') t.classList.add('img-loaded'); }
-      document.addEventListener('load', function (e) { markLoaded(e.target); }, true);
-      function sweep() {
-        var imgs = document.querySelectorAll('img');
-        for (var i = 0; i < imgs.length; i++) {
-          if (imgs[i].complete && imgs[i].naturalWidth > 0) markLoaded(imgs[i]);
-        }
-      }
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', sweep);
-      } else {
-        sweep();
-      }
-    })();
-  </script>
+  <%- partial('partial/image_loaded_script') %>
 
-  <script>
-    // Landscape columns that wrap (.hcol-body, .archive-post-list: a vertical-lr
-    // flex body in a horizontal column): WebKit doesn't widen the column when
-    // its body re-wraps (window resized, web font arrived), so the next column
-    // overlaps it. When a body changes size, rebuild its column's box with a
-    // display round trip before paint, keeping the scroll position.
-    (function () {
-      var scroller = document.querySelector('.hcol-scroll, .archive-scroll');
-      if (!scroller) return;
-      var landscape = window.matchMedia('(orientation: landscape)');
-      var ro = new ResizeObserver(function (entries) {
-        if (!landscape.matches) return;
-        var x = scroller.scrollLeft;
-        entries.forEach(function (entry) {
-          var column = entry.target.parentElement;
-          column.style.display = 'block';
-          column.offsetWidth;
-          column.style.display = '';
-        });
-        scroller.scrollLeft = x;
-      });
-      document.querySelectorAll('.hcol-body, .archive-post-list').forEach(function (body) { ro.observe(body); });
-    })();
-  </script>
+  <%- partial('partial/column_reflow_script') %>
 
-  <script>
-    // Keep initial URL #hash navigation pinned to its target while external
-    // images (e.g. Flickr), async web fonts (Typekit), and the .trans entry
-    // animation finish settling. Exits immediately when there is no hash, and
-    // cancels on the first user scroll/pointer/key interaction.
-    (function () {
-      if (!location.hash || location.hash.length < 2) return;
-      var rawId = location.hash.slice(1).split(':~:')[0];
-      if (!rawId) return;
-
-      var cancelled = false;
-      var rafId = 0;
-      var settleTimer = 0;
-      var hardTimer = 0;
-      var ro = null;
-      var target = null;
-      var trans = null;
-      var USER_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
-
-      function onImgLoad(e) {
-        if (e.target && e.target.tagName === 'IMG') scheduleAlign();
-      }
-
-      function cancel() {
-        if (cancelled) return;
-        cancelled = true;
-        if (rafId) cancelAnimationFrame(rafId);
-        if (settleTimer) clearTimeout(settleTimer);
-        if (hardTimer) clearTimeout(hardTimer);
-        if (ro) ro.disconnect();
-        document.removeEventListener('load', onImgLoad, true);
-        window.removeEventListener('load', onWindowLoad);
-        if (trans) trans.removeEventListener('animationend', scheduleAlign);
-        USER_EVENTS.forEach(function (ev) {
-          window.removeEventListener(ev, cancel, true);
-        });
-      }
-
-      function align() {
-        rafId = 0;
-        if (cancelled || !target) return;
-        var tategakiScroll = target.closest && target.closest('.js-tategaki-scroll');
-        var isDesktopTategaki = tategakiScroll && !window.matchMedia('(max-width: 900px)').matches;
-        var anchorEl = isDesktopTategaki ? tategakiScroll : target;
-        var marginTop = isDesktopTategaki ? 24 : (parseFloat(getComputedStyle(target).scrollMarginTop) || 0);
-        var desiredY = Math.max(0, Math.round(window.scrollY + anchorEl.getBoundingClientRect().top - marginTop));
-        if (Math.abs(window.scrollY - desiredY) <= 1) return;
-        var docEl = document.documentElement;
-        var prevBehavior = docEl.style.scrollBehavior;
-        docEl.style.scrollBehavior = 'auto';
-        window.scrollTo(0, desiredY);
-        docEl.style.scrollBehavior = prevBehavior;
-      }
-
-      function scheduleAlign() {
-        if (cancelled || rafId) return;
-        rafId = requestAnimationFrame(align);
-      }
-
-      function onWindowLoad() {
-        scheduleAlign();
-        if (settleTimer) clearTimeout(settleTimer);
-        settleTimer = setTimeout(cancel, 1500);
-      }
-
-      function init() {
-        var decodedId = rawId;
-        try { decodedId = decodeURIComponent(rawId); } catch (e) {}
-        target = document.getElementById(decodedId) || document.getElementById(rawId);
-        if (!target) return;
-
-        var det = target.closest && target.closest('details');
-        while (det) {
-          det.open = true;
-          det = det.parentElement && det.parentElement.closest ? det.parentElement.closest('details') : null;
-        }
-
-        USER_EVENTS.forEach(function (ev) {
-          window.addEventListener(ev, cancel, { capture: true, passive: true });
-        });
-
-        trans = document.querySelector('.trans') || document.body;
-        if (typeof ResizeObserver !== 'undefined' && trans) {
-          ro = new ResizeObserver(scheduleAlign);
-          ro.observe(trans);
-        }
-        if (trans) trans.addEventListener('animationend', scheduleAlign);
-        document.addEventListener('load', onImgLoad, true);
-        if (document.fonts && document.fonts.ready) {
-          document.fonts.ready.then(scheduleAlign).catch(function () {});
-        }
-        if (document.readyState === 'complete') {
-          onWindowLoad();
-        } else {
-          window.addEventListener('load', onWindowLoad, { once: true });
-        }
-        hardTimer = setTimeout(cancel, 6000);
-        align();
-      }
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init, { once: true });
-      } else {
-        init();
-      }
-    })();
-  </script>
+  <%- partial('partial/hash_pin_script') %>
 
 </body>
 

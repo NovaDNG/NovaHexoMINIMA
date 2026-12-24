@@ -1,0 +1,114 @@
+<script>
+  // Print-only link endnotes. On `beforeprint`, each eligible link in the
+  // article gets a superscript number and the URLs are listed (numbered) at
+  // the end of the article; `afterprint` removes everything again, so the
+  // screen view is untouched. Same URL → same number. Existing citation-style
+  // links (<sup><a>1</a></sup>) are renumbered into the same sequence instead
+  // of getting a second marker. Chrome has no CSS `float: footnote`, so these
+  // are endnotes rather than per-page footnotes.
+  (function () {
+    var state = null;
+
+    function cleanUrl(href) {
+      var url = href.replace(/#:~:.*$/, ''); // drop text-fragment directives
+      try { url = decodeURI(url); } catch (e) {}
+      return url;
+    }
+
+    function isEligible(a) {
+      var href = a.getAttribute('href');
+      if (!href || href.charAt(0) === '#' || /^(javascript|mailto|tel):/i.test(href)) return false;
+      if (a.classList.contains('headerlink') || a.classList.contains('icon')) return false;
+      if (a.querySelector('img, svg')) return false;
+      if (a.closest('footer, nav, .post-meta, .giscus, #giscus, .exif, .print-notes')) return false;
+      return a.textContent.trim() !== '';
+    }
+
+    function findInsertionPoint(root) {
+      var anchor = root.querySelector('.post-series-rule') ||
+                   root.querySelector('.post-meta') ||
+                   root.querySelector('.depth-breadcrumb') ||
+                   root.querySelector('#giscus') ||
+                   root.querySelector('.site-footer');
+      if (anchor && anchor.id === 'giscus' && anchor.previousElementSibling &&
+          anchor.previousElementSibling.tagName === 'HR') {
+        anchor = anchor.previousElementSibling;
+      }
+      return anchor && anchor.parentNode === root ? anchor : null;
+    }
+
+    function build() {
+      if (state) return;
+      var root = document.querySelector('.trans');
+      if (!root) return;
+
+      var numbers = {}, notes = [], refs = [], swapped = [];
+      root.querySelectorAll('a[href]').forEach(function (a) {
+        if (!isEligible(a)) return;
+        var url = cleanUrl(a.href);
+        var text = a.textContent.trim();
+        // A bare URL as link text is already readable on paper.
+        if (text === url || text === cleanUrl(a.getAttribute('href'))) return;
+
+        var n = numbers[url];
+        if (!n) {
+          n = notes.length + 1;
+          numbers[url] = n;
+          notes.push({ url: url, title: a.getAttribute('title') || '' });
+        }
+
+        var parent = a.parentElement;
+        if (parent && parent.tagName === 'SUP' && /^\[?\d+\]?$/.test(text)) {
+          swapped.push({ el: a, text: a.textContent });
+          a.textContent = n;
+          return;
+        }
+        var ref = document.createElement('sup');
+        ref.className = 'print-note-ref';
+        ref.textContent = n;
+        a.after(ref);
+        refs.push(ref);
+      });
+
+      if (!notes.length) {
+        state = { refs: refs, swapped: swapped, list: null };
+        return;
+      }
+
+      var section = document.createElement('section');
+      section.className = 'print-notes';
+      section.setAttribute('aria-hidden', 'true');
+      var ol = document.createElement('ol');
+      notes.forEach(function (note) {
+        var li = document.createElement('li');
+        if (note.title) {
+          var label = document.createElement('span');
+          label.className = 'print-notes__title';
+          label.textContent = note.title;
+          li.appendChild(label);
+          li.appendChild(document.createTextNode(' '));
+        }
+        var url = document.createElement('span');
+        url.className = 'print-notes__url';
+        url.textContent = note.url;
+        li.appendChild(url);
+        ol.appendChild(li);
+      });
+      section.appendChild(ol);
+      root.insertBefore(section, findInsertionPoint(root));
+
+      state = { refs: refs, swapped: swapped, list: section };
+    }
+
+    function teardown() {
+      if (!state) return;
+      state.refs.forEach(function (ref) { ref.remove(); });
+      state.swapped.forEach(function (s) { s.el.textContent = s.text; });
+      if (state.list) state.list.remove();
+      state = null;
+    }
+
+    window.addEventListener('beforeprint', build);
+    window.addEventListener('afterprint', teardown);
+  })();
+</script>

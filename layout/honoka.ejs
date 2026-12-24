@@ -1,0 +1,177 @@
+---
+layout: false
+---
+<!DOCTYPE html>
+<%
+/* 小作ほの香 (source/KosakuHonoka.md). A complete page of its own, outside layout.ejs; it shares the
+   theme's CSS, scripts/columns.js and the partials below. Its look is in source/css/kosakuhonoka.css. */
+var ARCHIVE_LABEL = '過去公演';
+var url = full_url_for(page.path).replace(/index\.html$/, '').replace(/\.html$/, '');
+var image = full_url_for(page.thumbnail);
+
+/* The labels double as the section nav: every column from the first label on goes into one .hcol-list,
+   where the CSS can hold the labels at the screen edges. A bare column joins the label before it; the
+   ones before the first label (photo, profile) stay on their own. */
+var listed = [];
+var bare = split_columns(page.content).columns.filter(function (col) {
+  if (col.type === 'labeled') {
+    /* The label text moves into its own #anchor link, without the title tooltip */
+    col.label = col.label.replace(/(<a [^>]*class="headerlink"[^>]*>)<\/a>([\s\S]*)/, '$1$2</a>').replace(/ title="[^"]*"/, '');
+    col.bodies = [col];
+    listed.push(col);
+  } else if (listed.length) {
+    listed[listed.length - 1].bodies.push(col);
+  } else {
+    return true;
+  }
+  /* The browser's lazy-load margin doesn't reach into the horizontal scroller: a lazy image
+     there would start loading only once it is on screen */
+  col.body = col.body.replace(/<img /g, '<img loading="eager" fetchpriority="low" ');
+});
+/* The year columns (二〇二六 …, the last ones) share the last slot: the CSS shows ARCHIVE_LABEL
+   there until each year's column arrives. */
+var lastSlot = listed.length - 1;
+function isYear(col) { return /^[〇一二三四五六七八九]{4}$/.test(col.id); }
+listed.forEach(function (col, i) { if (isYear(col)) lastSlot = Math.min(lastSlot, i); });
+/* Each column's slot among the held labels, the names of its own and the previous year's view
+   timeline, and how many columns follow, for the CSS */
+function columnVars(i) {
+  return '--i: ' + Math.min(i, lastSlot) + '; --column: --hcol-' + i +
+    (i > lastSlot ? '; --previous: --hcol-' + (i - 1) : '') + '; --rest: ' + (listed.length - 1 - i);
+}
+var scrollVars = '--hcol-count: ' + (lastSlot + 1) + '; --hcol-last: --hcol-' + (listed.length - 1) +
+  "; --hcol-archive: '" + ARCHIVE_LABEL + "'" +
+  '; timeline-scope: --hcol-list' + listed.map(function (col, i) { return ', --hcol-' + i; }).join('');
+%>
+<html lang="<%= page.lang %>">
+
+<head>
+  <meta charset="utf-8">
+  <title><%= page.title %></title>
+  <link rel="sitemap" type="application/xml" href="<%= full_url_for(config.sitemap.path) %>" />
+  <link rel="canonical" href="<%= url %>">
+  <meta name="description" content="<%= page.description %>">
+  <meta property="og:image" content="<%= image %>">
+  <meta property="og:type" content="profile" />
+  <meta property="og:title" content="<%= page.title %>" />
+  <meta property="og:description" content="<%= page.description %>">
+  <meta property="og:url" content="<%= url %>" />
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="<%= page.title %>">
+  <meta name="twitter:description" content="<%= page.description %>">
+  <meta name="twitter:image" content="<%= image %>">
+  <meta name="twitter:url" content="<%= url %>" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="text-scale" content="scale">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="expect" href="#main-content" blocking="render">
+
+  <style id="critical-theme-bg">
+    html { background: #eae6e2; }
+    body { background: transparent; }
+  </style>
+  <meta name="color-scheme" content="light"><%# light only: no dark-mode switch %>
+
+  <%- partial('partial/typekit') %>
+
+  <%- css('css/normalize.css') %>
+  <%- css('css/skeleton.css') %>
+  <%- css('css/font.css') %>
+  <%- css('css/typo.css') %>
+  <%- css('css/custom.css') %>
+  <%- css(theme.usercss) %>
+  <%- css('css/horizoncolumns.css') %>
+  <%- partial('partial/scroll_momentum') %>
+
+  <link rel="icon" type="image/avif" href="<%- url_for(theme.favicon || '/images/Cube-128.avif') %>">
+  <link rel="icon" type="image/png" href="<%- url_for('/images/Cube-128.png') %>">
+
+  <%- partial('partial/tcolor') %>
+  <%- css('css/kosakuhonoka.css') %>
+
+  <script data-goatcounter="https://novadng.goatcounter.com/count"
+        async src="https://gc.zgo.at/count.js"></script>
+</head>
+
+<body>
+  <div class="container">
+    <div class="row">
+      <div>
+        <main id="main-content" tabindex="-1">
+          <div class="trans">
+            <h1 class="mt-3 page-title"><%- page.title %></h1>
+
+            <div class="hcol-scroll" style="<%- scrollVars %>">
+              <% bare.forEach(function (col) { %>
+              <div class="hcol-group hcol-group--bare<%= col.ruled ? ' hcol-group--ruled' : '' %>">
+                <div class="hcol-body"><%- col.body %></div>
+              </div>
+              <% }); %>
+              <div class="hcol-list">
+                <% listed.forEach(function (col, i) { %>
+                <h2 class="hcol-label<%= isYear(col) ? ' hcol-label--archive' : '' %>" style="<%= columnVars(i) %>"><%- col.label %></h2>
+                <div class="hcol-column" id="<%= col.id %>" style="<%= columnVars(i) %>">
+                  <% col.bodies.forEach(function (part) { %>
+                  <div class="hcol-body"><%- part.body %></div>
+                  <% }); %>
+                </div>
+                <% }); %>
+              </div>
+              <% ['start', 'end'].forEach(function (side) { %>
+              <div class="hcol-veil hcol-veil--<%= side %>" aria-hidden="true"><b></b><b></b><b></b><b></b><% listed.slice(0, lastSlot + 1).forEach(function (col, i) { %><i style="<%= columnVars(i) %>"></i><% }); %></div>
+              <% }); %>
+            </div>
+            <%- partial('partial/horizoncolumns_script', { stops: '.hcol-column' }) %>
+            <script>
+              /* A #link to a column (and a URL opened with its #hash) brings the column to the start edge,
+                 where the browser would only bring it into view in landscape. The CSS's scroll-margin
+                 leaves room for its label. */
+              (function () {
+                function align(hash, behavior) {
+                  var column = document.getElementById(decodeURIComponent(hash.slice(1)));
+                  if (!column || !column.matches('.hcol-column')) return false;
+                  column.scrollIntoView({ behavior: behavior, block: 'start', inline: 'start' });
+                  return true;
+                }
+                function scrollBehavior() {
+                  return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+                }
+                document.addEventListener('click', function (e) {
+                  var a = e.target.closest('a[href^="#"]');
+                  if (!a) return;
+                  if (!align(a.hash, scrollBehavior())) return;
+                  e.preventDefault();
+                  history.replaceState(null, '', a.hash);
+                });
+                if (!location.hash) return;
+                /* Again after load and whenever web fonts change the column sizes, until the visitor moves. */
+                function alignToHash() {
+                  align(location.hash, 'instant');
+                }
+                function stop() {
+                  window.removeEventListener('load', alignToHash);
+                  document.fonts.removeEventListener('loadingdone', alignToHash);
+                }
+                alignToHash();
+                window.addEventListener('load', alignToHash);
+                document.fonts.addEventListener('loadingdone', alignToHash);
+                ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function (type) {
+                  window.addEventListener(type, stop, { once: true, passive: true });
+                });
+              })();
+            </script>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <%- partial('partial/print_links_script') %>
+  <%- partial('partial/image_loaded_script') %>
+  <%- partial('partial/column_reflow_script') %>
+  <%- partial('partial/hash_pin_script') %>
+</body>
+
+</html>
