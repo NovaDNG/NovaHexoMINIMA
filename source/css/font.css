@@ -70,6 +70,12 @@
             format("woff2"); 
 }
 
+/* Eli.kusa-dingbat by Kizutama (SIL OFL), ornaments only: 0-9 • ✽ ✾ ❁ 🙙 🙛 🙨 */
+@font-face {
+    font-family: "Eli.kusa-dingbat";
+    src: url("../fonts/Eli.kusa-dingbat-Regular.woff2") format("woff2");
+}
+
 /* Vertical-text aliases: the same fonts without the space (U+20).
    In vertical text the line's centre comes from the primary font, the first
    in the stack that has a space. With Redaction first, CJK glyphs sit right of
