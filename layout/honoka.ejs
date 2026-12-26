@@ -146,19 +146,17 @@ var scrollVars = '--hcol-count: ' + (lastSlot + 1) + '; --hcol-last: --hcol-' + 
                   history.replaceState(null, '', a.hash);
                 });
                 if (!location.hash) return;
-                /* Again after load and whenever web fonts change the column sizes, until the visitor moves. */
+                /* Stay aligned while images and web fonts change the column sizes, until the visitor moves. */
                 function alignToHash() {
                   align(location.hash, 'instant');
                 }
-                function stop() {
-                  window.removeEventListener('load', alignToHash);
-                  document.fonts.removeEventListener('loadingdone', alignToHash);
-                }
                 alignToHash();
-                window.addEventListener('load', alignToHash);
-                document.fonts.addEventListener('loadingdone', alignToHash);
+                var resizing = new ResizeObserver(alignToHash);
+                Array.from(document.querySelector('.hcol-scroll').children).forEach(function (child) {
+                  resizing.observe(child);
+                });
                 ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function (type) {
-                  window.addEventListener(type, stop, { once: true, passive: true });
+                  window.addEventListener(type, function () { resizing.disconnect(); }, { once: true, passive: true });
                 });
               })();
             </script>
