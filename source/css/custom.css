@@ -2067,9 +2067,16 @@ details:where(:not(.tategaki-content details)) > :last-child:where(:not(:has(img
    .archive-post-list  (linear post entries, right).
    Pagination has been removed; all posts appear on one page.          */
 
+/* Change the year label here only: what hangs it left of the text follows
+   (.archive-scroll below, .yoi-sorted-item in yoishigure.css). A negative gap
+   lays the text over the label. */
+:root {
+    --archive-title-size: 2.33em;
+    --archive-title-gap: 1.15rem;
+}
+
 .archive-year-group {
     display: flex;
-    gap: 1.15rem;
     align-items: flex-start; /* pin year label to top of the group */
     margin-bottom: var(--space-lg); /* same stacked spacing as .hcol-group */
 }
@@ -2081,7 +2088,9 @@ details:where(:not(.tategaki-content details)) > :last-child:where(:not(:has(img
     writing-mode: vertical-rl;
     text-orientation: upright;
     font-family: toppan-bunkyu-midashi-min-st, ten-mincho, MetroSungPlus-TC, "HYXuanSong", "FZYouSongJ GBK", "Source Han Serif", "Noto Serif TC", -apple-system, BlinkMacSystemFont, serif;
-    font-size: 2.33em;
+    font-size: var(--archive-title-size);
+    text-wrap: nowrap; /* a second line would double its width */
+    margin-right: var(--archive-title-gap); /* not a gap: a gap can't be negative */
 /*    font-weight: 900; */
     letter-spacing: 0.15rem;
     /* Match the muted color treatment used by .lit elsewhere */
@@ -2185,11 +2194,11 @@ details:where(:not(.tategaki-content details)) > :last-child:where(:not(:has(img
         /* Hang the year label in the left margin so the post titles line
            up with the text column. calc(50vw - 352px) is the container's
            content left offset (352 = (768 - 2*32) / 2); subtracting the
-           label (2.33em, one vertical line at line-height 1) and the group
-           gap (1.15rem) moves the label out past that edge — the same hang
+           label (one vertical line at line-height 1, so as wide as its font
+           size) and its gap moves the label out past that edge — the same hang
            as .yoi-sorted-item in yoishigure.css. Falls back to the
            container's own 32px padding on narrow landscape screens. */
-        padding-left: max(32px, calc(50vw - 352px - 2.33em - 1.15rem));
+        padding-left: max(32px, calc(50vw - 352px - var(--archive-title-size) - var(--archive-title-gap)));
         padding-right: 32px;
         box-sizing: border-box;
         scroll-timeline: --edge-scroll inline; /* drives .edge-veil */
@@ -2216,7 +2225,9 @@ details:where(:not(.tategaki-content details)) > :last-child:where(:not(:has(img
         max-height: calc(100dvh - 2 * var(--space-lg));
     }
 
-    .archive-scroll .archive-post-entry {
+    /* .archive-last-pair: a year's last two posts move to the next column
+       together, so the last one is never alone there (archive.ejs) */
+    .archive-scroll :is(.archive-post-entry, .archive-last-pair) {
         writing-mode: horizontal-tb;
         width: max-content;
     }

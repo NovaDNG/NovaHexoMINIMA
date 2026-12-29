@@ -5,14 +5,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const ejs = require('ejs');
-const { splitColumns } = require('../scripts/columns.js');
+const { splitColumns, pairLastItems } = require('../scripts/columns.js');
 
 const LAYOUT = path.join(__dirname, '..', 'layout');
 const src = (p) => fs.readFileSync(path.join(LAYOUT, p), 'utf8');
 const render = (p, locals) => ejs.render(src(p), { partial: () => '', ...locals }, { filename: path.join(LAYOUT, p) });
 
 // ── horizoncolumns.ejs ──────────────────────────────────────────────
-const hcol = (content) => render('horizoncolumns.ejs', { page: { title: 'T', content }, split_columns: splitColumns });
+const hcol = (content) => render('horizoncolumns.ejs', { page: { title: 'T', content }, split_columns: splitColumns, pair_last_items: pairLastItems });
 
 test('horizoncolumns: an *** between two sections makes no empty spacer column', () => {
   const html = hcol('<p>intro</p><h3>A</h3><p>a</p>\n<hr>\n<h3>B</h3><p>b</p>');
@@ -35,6 +35,30 @@ test('horizoncolumns: empty *** columns inside ARCHIVE are dropped too', () => {
   const html = hcol('<h3>A</h3><p>a</p><details><summary>ARCHIVE</summary><h3>Old</h3><p>o</p>\n<hr>\n<h3>Older</h3><p>p</p></details>');
   assert.doesNotMatch(html, /<div class="hcol-body[^"]*">\s*<\/div>/);
   assert.match(html, /hcol-group hcol-group--ruled hcol-group--archived">\s*<h2 class="hcol-label">Older/);
+});
+
+test('horizoncolumns: the last two items of a column are boxed together, so none wraps into a column alone', () => {
+  const li = (n) => Array.from({ length: n }, (_, i) => `<li>${i + 1}</li>`).join('');
+  const pair = (html) => `<ul class="hcol-last-pair">${html}</ul>`;
+  assert.equal(pairLastItems(`<p>x</p><ul>${li(4)}</ul>\n`), `<p>x</p><ul>${li(2)}</ul>${pair('<li>3</li><li>4</li>')}`);
+  assert.equal(pairLastItems(`<p>x</p><ul>${li(2)}</ul>`), `<p>x</p>${pair(li(2))}`);
+  assert.equal(pairLastItems('<p>a</p><p>b</p>\n<p>c</p>'), '<p>a</p><div class="hcol-last-pair"><p>b</p>\n<p>c</p></div>');
+  for (const same of [`<ul>${li(2)}</ul>`, '<ul><li>1</li></ul>', '<p>a</p><p>b</p>', '<p>a</p><iframe></iframe>', '<p>a</p><div></div><p>b</p>',
+    '<p>a</p><p>b</p><p>c</p>\n<!-- c may stand alone -->',
+    '<ul><li>1</li><li>2</li><li>3<ul><li>x</li></ul></li></ul>', '']) assert.equal(pairLastItems(same), same);
+  assert.match(hcol('<h3>A</h3><p>a</p><p>b</p><p>c</p>'), /<div class="hcol-last-pair"><p>b<\/p><p>c<\/p><\/div>/);
+  const wide = render('horizoncolumns.ejs', { page: { title: 'T', content: '<h3>A</h3><p>a</p><p>b</p><p>c</p>', wide_columns: true }, split_columns: splitColumns, pair_last_items: pairLastItems });
+  assert.doesNotMatch(wide, /hcol-last-pair/, 'wide columns do not wrap');
+});
+
+test('column titles: the left padding is computed from the same size and gap as the title', () => {
+  const css = (f) => fs.readFileSync(path.join(__dirname, '../source/css', f), 'utf8');
+  for (const [file, name, label] of [['horizoncolumns.css', 'hcol', '.hcol-label'], ['custom.css', 'archive', '.archive-year-label']]) {
+    const src = css(file);
+    assert.ok(src.includes(`padding-left: max(32px, calc(50vw - 352px - var(--${name}-title-size) - var(--${name}-title-gap)))`), file);
+    assert.match(src, new RegExp(`\\${label} \\{[^}]*font-size: var\\(--${name}-title-size\\)`), label);
+  }
+  assert.match(css('yoishigure.css'), /yoi-sorted-item \{\s*margin-left: calc\(-1 \* var\(--archive-title-size\) - var\(--archive-title-gap\)\)/);
 });
 
 // ── pagination.ejs ──────────────────────────────────────────────────
@@ -105,4 +129,21 @@ test('inline panels: collapse drops is-loaded on every path; transitionend filte
     assert.match(body, /^\s{6}panel\.classList\.remove\('is-loaded'\);/m, `${f}: margins animate back in the fallback too`);
     assert.doesNotMatch(t, /addEventListener\('transitionend'[^)]*\{ once: true \}/, `${f}: margin/opacity transitionend must not consume the listener`);
   }
+});
+
+// ── archive.ejs ─────────────────────────────────────────────────────
+test('archive: the last two posts of a year are boxed together, so none wraps into a column alone', () => {
+  const years = [2026, 2026, 2026, 2026, 2025, 2025, 2025, 2024, 2024, 2023];
+  const posts = years.map((year, i) => ({ path: `${i}/`, title: `P${i}`, date: { year: () => year } }));
+  const html = render('archive.ejs', {
+    site: { posts: { sort: () => ({ toArray: () => posts }) } },
+    url_for: (p) => `/${p}`, date_xml: () => '2026-01-01', date: () => '01-01',
+  });
+  const pairs = html.split('<div class="archive-last-pair">').slice(1).map((rest) => {
+    let depth = 1;
+    const end = [...rest.matchAll(/<div\b|<\/div>/g)].find((m) => (depth += m[0] === '</div>' ? -1 : 1) === 0).index;
+    return rest.slice(0, end).match(/P\d+/g);
+  });
+  assert.deepEqual(pairs, [['P2', 'P3'], ['P5', 'P6']], 'only years with three or more posts');
+  assert.equal(html.match(/<div\b/g).length, html.match(/<\/div>/g).length, 'balanced divs');
 });

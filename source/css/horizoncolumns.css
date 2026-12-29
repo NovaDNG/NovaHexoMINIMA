@@ -31,6 +31,11 @@
   border: none;
 }
 
+/* A list's last two items are a list of their own (columns.js); the two read as one */
+.hcol-body > ul:has(+ .hcol-last-pair) {
+  margin-bottom: 0;
+}
+
 .hcol-archive-toggle {
   appearance: none;
   -webkit-appearance: none;
@@ -78,6 +83,11 @@
    compute the content-left offset from viewport centre on wide screens. */
 @media (orientation: landscape) {
   .hcol-scroll {
+    /* The first column's text always starts where a normal page's text does; the
+       title hangs to its left. Change the title here only: the padding follows.
+       A negative gap lays the text over the title. */
+    --hcol-title-size: 3.33rem;
+    --hcol-title-gap: 1.15rem;
     display: flex;
     flex-direction: row;
     overflow-x: auto;
@@ -87,8 +97,8 @@
     /* Full-bleed */
     width: 100vw;
     margin-left: calc(50% - 50vw);
-    /* Hang the column label in the left margin; see .archive-scroll */
-    padding-left: max(32px, calc(50vw - 352px - 2.33em - 1.15rem));
+    /* 50vw - 352px is the text's left edge on a normal page; see .archive-scroll */
+    padding-left: max(32px, calc(50vw - 352px - var(--hcol-title-size) - var(--hcol-title-gap)));
     padding-right: 32px;
     box-sizing: border-box;
     scroll-timeline: --edge-scroll inline; /* drives .edge-veil (custom.css) */
@@ -99,15 +109,19 @@
     margin-bottom: 0;
     scroll-margin-left: var(--space-2xl); /* where PageUp/PageDown stop, clear of the edge veil */
     display: flex;
-    gap: 1.15rem;
     align-items: flex-start;
+  }
+
+  /* A margin, not a gap: a gap can't be negative */
+  .hcol-label + .hcol-body {
+    margin-left: var(--hcol-title-gap);
   }
 
   /* Labeled column: vertical kanji-style label, same as .archive-year-label */
   .hcol-label {
     writing-mode: vertical-rl;
     font-family: "Redaction-Bold", "MetroSungPlus-TC", toppan-bunkyu-midashi-min-st, ten-mincho, "HYXuanSong", "FZYouSongJ GBK", "Source Han Serif", "Noto Serif TC", -apple-system, BlinkMacSystemFont, serif;
-    font-size: 3.33rem;
+    font-size: var(--hcol-title-size);
     font-weight: 400;
     letter-spacing: 0.015rem;
     color: color-mix(in srgb, currentColor 56%, transparent);
@@ -173,6 +187,17 @@
 
   :where(.hcol-scroll:not(.hcol-scroll--wide)) .hcol-body > :is(ul, ol) > li:last-child {
     margin-bottom: 1em;
+  }
+
+  /* The last two items move to the next column together, so the last one is
+     never alone there: the pair stays one box instead of lending its items */
+  :where(.hcol-scroll:not(.hcol-scroll--wide)) .hcol-body > ul.hcol-last-pair {
+    display: block;
+    margin: 0;
+  }
+
+  :where(.hcol-scroll:not(.hcol-scroll--wide)) .hcol-body > ul:has(+ .hcol-last-pair) > li:last-child {
+    margin-bottom: 0.625rem; /* as any other item */
   }
 
   /* Keep any non-archive <details> panel within its horizontal column */

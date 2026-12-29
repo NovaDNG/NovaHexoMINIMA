@@ -297,7 +297,7 @@ html.darkmode body.page-yoishigure mark.yoi-page-search-hit.is-active {
    Below ~860px the container fills the viewport and the label would clip off-screen,
    so we revert to a standard block/h4-style layout. */
 body.page-yoishigure .archive-year-group.yoi-sorted-item {
-    margin-left: calc(-2.33em - 1.15rem);
+    margin-left: calc(-1 * var(--archive-title-size) - var(--archive-title-gap));
 }
 
 @media (max-width: 860px) {

@@ -2,6 +2,8 @@
 /* Generic horizontal-scroll column layout; scripts/columns.js explains the column markers */
 var split = split_columns(page.content);
 var columns = split.columns;
+/* Wide columns don't wrap */
+var bodyOf = function(col) { return page.wide_columns ? col.body : pair_last_items(col.body); };
 %>
 
 <h1 class="mt-3 page-title"><%- page.title %></h1>
@@ -14,11 +16,11 @@ var columns = split.columns;
   <% if (col.type === 'labeled') { %>
   <div class="hcol-group<%= col.ruled ? ' hcol-group--ruled' : '' %>">
     <h2 class="hcol-label"<% if (col.id) { %> id="<%= col.id %>"<% } %>><%- col.label %></h2>
-    <div class="hcol-body<%= col.doubleEmbed ? ' hcol-body--double' : '' %>"><%- col.body %></div>
+    <div class="hcol-body<%= col.doubleEmbed ? ' hcol-body--double' : '' %>"><%- bodyOf(col) %></div>
   </div>
   <% } else if (col.type === 'bare') { %>
   <div class="hcol-group hcol-group--bare<%= col.ruled ? ' hcol-group--ruled' : '' %>">
-    <div class="hcol-body<%= col.doubleEmbed ? ' hcol-body--double' : '' %>"><%- col.body %></div>
+    <div class="hcol-body<%= col.doubleEmbed ? ' hcol-body--double' : '' %>"><%- bodyOf(col) %></div>
   </div>
   <% } else if (col.type === 'archive-toggle') { %>
   <button type="button" class="hcol-group hcol-archive-toggle" aria-expanded="false">
@@ -29,7 +31,7 @@ var columns = split.columns;
     <% if (col.type === 'archived') { %>
     <h2 class="hcol-label"><%- col.label %></h2>
     <% } %>
-    <div class="hcol-body<%= col.doubleEmbed ? ' hcol-body--double' : '' %>"><%- col.body %></div>
+    <div class="hcol-body<%= col.doubleEmbed ? ' hcol-body--double' : '' %>"><%- bodyOf(col) %></div>
   </div>
   <% } %>
 <% }); %>

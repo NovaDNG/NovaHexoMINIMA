@@ -147,8 +147,37 @@ function splitColumns(html) {
   return { preamble: restoreDetails(preamble), columns: columns };
 }
 
-module.exports = { splitColumns };
+/* Boxes the last two items of a column body, so that when the body wraps into more columns
+   in landscape the last item never stands alone there (horizoncolumns.css). Handles a body
+   ending in a <ul> (its last two <li> move into a <ul> of their own) or in two paragraphs;
+   any other body is returned unchanged. To let the last item stand alone, end the column
+   with an HTML comment. */
+function pairLastItems(body) {
+  var html = body.trimEnd();
+
+  if (/<\/ul>$/i.test(html)) {
+    var open = html.toLowerCase().lastIndexOf('<ul');
+    var list = html.slice(open);
+    if (/<ol[\s>]/i.test(list) || list.match(/<\/ul>/gi).length > 1) return body; /* nested lists */
+    var items = Array.from(list.matchAll(/<li[\s>]/gi), function(m) { return m.index; });
+    if (items.length < 2 || (items.length === 2 && !html.slice(0, open).trim())) return body;
+    var at = items[items.length - 2];
+    return html.slice(0, open) +
+      (items.length > 2 ? list.slice(0, at) + '</ul>' : '') +
+      '<ul class="hcol-last-pair">' + list.slice(at);
+  }
+
+  var pair = html.match(/<p[\s>](?:(?!<p[\s>])[\s\S])*<\/p>\s*<p[\s>](?:(?!<p[\s>])[\s\S])*<\/p>$/i);
+  if (pair && /^<p[\s>](?:(?!<\/p>)[\s\S])*<\/p>\s*<p[\s>](?:(?!<\/p>)[\s\S])*<\/p>$/i.test(pair[0]) &&
+      html.slice(0, pair.index).trim()) {
+    return html.slice(0, pair.index) + '<div class="hcol-last-pair">' + pair[0] + '</div>';
+  }
+  return body;
+}
+
+module.exports = { splitColumns, pairLastItems };
 
 if (typeof hexo !== 'undefined') {
   hexo.extend.helper.register('split_columns', splitColumns);
+  hexo.extend.helper.register('pair_last_items', pairLastItems);
 }

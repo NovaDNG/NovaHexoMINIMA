@@ -28,6 +28,11 @@ var allPosts = site.posts.sort('date', 'desc').toArray();
    currentYear tracks which year group is currently open so we can
    close the previous group's divs before opening the next one. */
 var currentYear = null;
+
+/* Whether allPosts[i] exists and belongs to the open year. */
+function inYear(i) {
+  return !!allPosts[i] && allPosts[i].date.year() === currentYear;
+}
 %>
 
 <h1 class="mt-0 section-title">All Posts</h1>
@@ -37,7 +42,7 @@ var currentYear = null;
     so year groups stack vertically as normal block flow. %>
 <div class="archive-scroll">
 
-<% allPosts.forEach(function(post) { %>
+<% allPosts.forEach(function(post, i) { %>
   <% var postYear = post.date.year(); %>
 
   <%# Open a new year group whenever the year changes %>
@@ -57,6 +62,10 @@ var currentYear = null;
       <div class="archive-post-list">
   <% } %>
 
+    <%# A year's last two posts (of three or more) are boxed together, so when
+        the year wraps into more columns the last one never stands alone. %>
+    <% if (inYear(i - 1) && inYear(i + 1) && !inYear(i + 2)) { %><div class="archive-last-pair"><% } %>
+
     <%# Post entry: MM-DD date stacked above the linked title %>
     <div class="archive-post-entry">
       <div class="archive-post-date"><time datetime="<%= date_xml(post.date) %>"><%- date(post.date, 'MM-DD') %></time></div>
@@ -64,6 +73,8 @@ var currentYear = null;
         <% if (!post.title) { %>no title<% } else { %><%- post.title %><% } %>
       </a>
     </div>
+
+    <% if (inYear(i - 2) && !inYear(i + 1)) { %></div><%# /.archive-last-pair %><% } %>
 
 <% }); /* end allPosts.forEach */ %>
 
