@@ -23,9 +23,9 @@ var bodyOf = function(col) { return page.wide_columns ? col.body : pair_last_ite
     <div class="hcol-body<%= col.doubleEmbed ? ' hcol-body--double' : '' %>"><%- bodyOf(col) %></div>
   </div>
   <% } else if (col.type === 'archive-toggle') { %>
-  <button type="button" class="hcol-group hcol-archive-toggle" aria-expanded="false">
-    <span class="hcol-label">ARCHIVE</span>
-  </button>
+  <details class="hcol-group hcol-archive-toggle">
+    <summary><span class="hcol-label">ARCHIVE</span></summary>
+  </details>
   <% } else if (col.type === 'archived' || col.type === 'archived-bare') { %>
   <div class="hcol-group<%= col.type === 'archived-bare' ? ' hcol-group--bare' : '' %><%= col.ruled ? ' hcol-group--ruled' : '' %> hcol-group--archived">
     <% if (col.type === 'archived') { %>

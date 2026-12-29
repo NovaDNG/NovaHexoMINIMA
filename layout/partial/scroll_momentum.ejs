@@ -23,8 +23,7 @@
         lastTime = 0;
         return;
       }
-      var maxScrollLeft = el.scrollWidth - el.clientWidth;
-      el.scrollLeft = Math.max(0, Math.min(maxScrollLeft, el.scrollLeft + velocity * step));
+      el.scrollLeft += velocity * step;
       velocity *= Math.pow(FRICTION, step);
       requestAnimationFrame(tick);
     }
@@ -36,7 +35,8 @@
     // vertical swipe is how the page scrolls.
     if (window.matchMedia('(pointer: fine)').matches) {
       var holdVertical = function () {
-        var inside = el.scrollLeft > 0.5 && el.scrollLeft < el.scrollWidth - el.clientWidth - 0.5;
+        var x = Math.abs(el.scrollLeft); // negative in a right-to-left scroller (tategaki)
+        var inside = x > 0.5 && x < el.scrollWidth - el.clientWidth - 0.5;
         el.style.overscrollBehaviorY = inside ? 'contain' : '';
       };
       el.addEventListener('scroll', holdVertical, { passive: true });
@@ -46,8 +46,7 @@
 
     return function addVelocity(delta) {
       if (reducedMotion && reducedMotion.matches) {
-        var maxScrollLeft = el.scrollWidth - el.clientWidth;
-        el.scrollLeft = Math.max(0, Math.min(maxScrollLeft, el.scrollLeft + delta));
+        el.scrollLeft += delta;
         return;
       }
       velocity += delta;

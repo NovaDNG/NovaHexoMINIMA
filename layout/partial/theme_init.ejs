@@ -1,86 +1,40 @@
 <script>
+  // Runs before the first paint. The class drives all of the dark styles.
   (function () {
     var media = window.matchMedia('(prefers-color-scheme: dark)');
 
-    function syncThemeControls(isDark) {
-      var logoLight = document.getElementById('logoLight');
-      var logoDark = document.getElementById('logoDark');
-      if (logoLight) logoLight.setAttribute('aria-hidden', isDark ? 'true' : 'false');
-      if (logoDark) logoDark.setAttribute('aria-hidden', isDark ? 'false' : 'true');
+    // localStorage throws where site data is blocked
+    function storedTheme() {
+      try { return localStorage.getItem('preferredTheme'); } catch (_) { return null; }
     }
 
-    function syncAppleMusicEmbeds(isDark) {
-      var theme = isDark ? 'dark' : 'light';
-      document.querySelectorAll('iframe[src*="embed.music.apple.com"]').forEach(function (f) {
-        try {
-          var url = new URL(f.src);
-          if (url.searchParams.get('theme') === theme) return;
-          url.searchParams.set('theme', theme);
-          f.src = url.toString();
-        } catch (_) {}
+    function applyTheme(theme) {
+      document.documentElement.classList.toggle('darkmode', theme === 'dark');
+      document.querySelectorAll('iframe[src*="embed.music.apple.com"]').forEach(function (frame) {
+        var url = new URL(frame.src);
+        if (url.searchParams.get('theme') === theme) return;
+        url.searchParams.set('theme', theme);
+        frame.src = url;
       });
     }
 
-    function applyTheme(isDark) {
-      document.documentElement.classList.toggle('darkmode', isDark);
-      syncThemeControls(isDark);
-      syncAppleMusicEmbeds(isDark);
+    function applyPreferred() {
+      applyTheme(storedTheme() || (media.matches ? 'dark' : 'light'));
     }
 
-    function readStoredTheme() {
-      try {
-        return localStorage.getItem('preferredTheme');
-      } catch (_) {
-        return null;
-      }
-    }
+    applyPreferred();
+    document.addEventListener('DOMContentLoaded', applyPreferred); // Apple Music embeds
+    media.addEventListener('change', applyPreferred);
 
-    function preferredIsDark() {
-      var stored = readStoredTheme();
-      if (stored === 'dark') return true;
-      if (stored === 'light') return false;
-      return media.matches;
-    }
-
-    window.setDarkMode = function (isDark) {
-      try {
-        localStorage.setItem('preferredTheme', isDark ? 'dark' : 'light');
-      } catch (_) {}
-      applyTheme(isDark);
-    };
-
-    document.addEventListener('click', function (e) {
-      var btn = e.target && e.target.closest ? e.target.closest('[data-theme-toggle]') : null;
-      if (!btn) return;
-      var mode = btn.getAttribute('data-theme-toggle');
-      if (mode !== 'dark' && mode !== 'light') return;
-      var container = btn.closest('.mode, .yoi-float-nav__theme');
-      var hadFocus = document.activeElement === btn;
-      window.setDarkMode(mode === 'dark');
-      if (hadFocus && container) {
-        var nextRole = mode === 'dark' ? 'light' : 'dark';
-        var nextBtn = container.querySelector('[data-theme-role="' + nextRole + '"]');
-        if (nextBtn) nextBtn.focus();
-      }
+    document.addEventListener('click', function (event) {
+      var button = event.target.closest('[data-theme-toggle]');
+      if (!button) return;
+      var theme = button.dataset.themeToggle;
+      var hadFocus = document.activeElement === button; // Safari does not focus a clicked button
+      try { localStorage.setItem('preferredTheme', theme); } catch (_) {}
+      applyTheme(theme);
+      // The button just hid itself: hand the focus to the one that replaces it
+      if (hadFocus) button.parentElement.querySelector('[data-theme-toggle]:not([data-theme-toggle="' + theme + '"])').focus();
     });
-
-    // Apply darkmode class synchronously before first paint to avoid flash.
-    document.documentElement.classList.toggle('darkmode', preferredIsDark());
-
-    document.addEventListener('DOMContentLoaded', function () {
-      applyTheme(document.documentElement.classList.contains('darkmode'));
-    }, { once: true });
-
-    function handleSystemThemeChange(e) {
-      if (!readStoredTheme()) {
-        applyTheme(e.matches);
-      }
-    }
-
-    if (typeof media.addEventListener === 'function') {
-      media.addEventListener('change', handleSystemThemeChange);
-    } else if (typeof media.addListener === 'function') {
-      media.addListener(handleSystemThemeChange);
-    }
   })();
 </script>

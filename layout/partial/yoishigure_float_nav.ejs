@@ -1,4 +1,11 @@
-<aside class="yoi-float-nav yoi--booting" aria-label="Yoishigure section navigation">
+<%
+  // The entry lights up on its own section's timeline and goes out on the next one's
+  var spy = function (section) {
+    return 'style="animation-timeline: ' + [section.timeline].concat(section.next).join(', ') + '"';
+  };
+%>
+<style><%- nav.css %></style>
+<aside class="yoi-float-nav" id="yoi-nav" popover aria-label="Yoishigure section navigation">
   <div class="yoi-float-nav__bar">
     <div class="yoi-float-nav__theme">
       <button
@@ -17,14 +24,14 @@
       ><span aria-hidden="true"><%= theme.switch_light %></span></button>
     </div>
     <h4 class="yoi-float-nav__title">
-      <button class="yoi-float-nav__desktop-toggle" type="button" aria-label="快速導覽" aria-expanded="false">快速導覽</button>
+      <button class="yoi-float-nav__desktop-toggle" type="button" popovertarget="yoi-nav">快速導覽</button>
     </h4>
-    <h4 class="yoi-float-nav__mobile-toggle-title">
-      <button class="yoi-float-nav__list-toggle" type="button" aria-label="導覽列表" aria-expanded="false">目錄</button>
-    </h4>
-    <h4 class="yoi-float-nav__mobile-toggle-title">
-      <button class="yoi-float-nav__search-toggle" type="button" aria-label="搜尋" aria-expanded="false">搜尋</button>
-    </h4>
+    <details class="yoi-float-nav__mobile-toggle" id="yoi-nav-list" name="yoi-nav">
+      <summary aria-label="導覽列表">目錄</summary>
+    </details>
+    <details class="yoi-float-nav__mobile-toggle" id="yoi-nav-search" name="yoi-nav">
+      <summary aria-label="搜尋">搜尋</summary>
+    </details>
   </div>
   <search class="yoi-float-nav__search" aria-label="搜尋本頁內容">
     <label for="yoi-search-input" class="visually-hidden">搜尋本頁內容</label>
@@ -43,146 +50,44 @@
       <button type="button" class="yoi-float-nav__search-btn" data-yoi-search-nav="1" aria-label="Next match"><svg width="0.9em" height="0.9em" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><polygon points="5,8 9,2 1,2"/></svg></button>
     </div>
   </search>
-  <nav class="yoi-float-nav__list" aria-label="Page sections"></nav>
+  <nav class="yoi-float-nav__list" aria-label="Page sections">
+    <ul class="yoi-float-nav__items">
+      <% nav.groups.forEach(function (group) { %>
+      <li class="yoi-float-nav__group yoi-float-nav__h yoi-float-nav__h3">
+        <span class="yoi-float-nav__group-title" <%- spy(group) %>><a class="color-link" href="#<%- group.id %>"><%- group.text %></a><% if (group.date.length) { %><span class="yoi-nav-sort-bar">按<label for="yoi-sort-date">釋出日期</label>/<label for="yoi-sort-orig">分類</label>排列</span><% } %></span>
+        <% ['orig', 'date'].forEach(function (view) { %>
+        <% if (group[view].length) { %>
+        <ul class="yoi-float-nav__sublist"<% if (group.date.length) { %> data-yoi-view="<%= view %>"<% } %>>
+          <% group[view].forEach(function (section) { %>
+          <li class="yoi-float-nav__h yoi-float-nav__h4" <%- spy(section) %>><a class="color-link" href="#<%- section.id %>"><%- section.text %></a></li>
+          <% }); %>
+        </ul>
+        <% } %>
+        <% }); %>
+      </li>
+      <% }); %>
+    </ul>
+  </nav>
 </aside>
 
 <script>
   (function () {
-    // Populate the nav list from either a custom items array or a live DOM scan.
-    // customItems: array of { id, text, level } — used when the sort view is active.
-    // Passing nothing (or null) scans h3[id]/h4[id] from .trans as before.
-    function buildNavItems(customItems) {
-      var nav = document.querySelector('.yoi-float-nav');
-      if (!nav) return;
-      var list = nav.querySelector('.yoi-float-nav__list');
-      if (!list) return;
+    var nav = document.getElementById('yoi-nav');
+    var listPanel = document.getElementById('yoi-nav-list');
+    var searchPanel = document.getElementById('yoi-nav-search');
 
-      list.replaceChildren();
+    // Start open where the open nav (20rem) clears the centred text column
+    if (window.matchMedia('(min-width: 1376px)').matches) nav.showPopover();
 
-      var items;
-      if (customItems) {
-        items = customItems;
-      } else {
-        var scope = document.querySelector('body.page-yoishigure .trans');
-        if (!scope) return;
-        items = [];
-        Array.prototype.slice.call(scope.querySelectorAll('h3[id], h4[id]')).forEach(function (heading) {
-          if (heading.closest && heading.closest('[hidden], .yoi-hidden')) return;
-          var level = parseInt(heading.tagName.charAt(1), 10);
-          // Clone so we can strip headerlink anchors without touching the page
-          var clone = heading.cloneNode(true);
-          Array.prototype.forEach.call(clone.querySelectorAll('a.headerlink'), function (el) {
-            el.parentNode.removeChild(el);
-          });
-          var text = (clone.textContent || '').replace(/\s+/g, ' ').trim();
-          if (!text) return;
-          items.push({ id: heading.id, text: text, level: level });
-        });
-        if (!items.length) {
-          var emptyP = document.createElement('p');
-          emptyP.className = 'yoi-float-nav__empty';
-          emptyP.textContent = 'No headings found.';
-          list.replaceChildren(emptyP);
-          return;
-        }
-      }
-
-      var rootUl = document.createElement('ul');
-      rootUl.className = 'yoi-float-nav__items';
-      var currentGroup = null;
-      var currentSublist = null;
-
-      items.forEach(function (item) {
-        var link = document.createElement('a');
-        link.className = 'color-link';
-        link.href = '#' + item.id;
-        link.textContent = item.text;
-
-        if (item.level === 3 || !currentGroup) {
-          var li = document.createElement('li');
-          li.className = 'yoi-float-nav__group yoi-float-nav__h yoi-float-nav__h' + item.level;
-          var titleSpan = document.createElement('span');
-          titleSpan.className = 'yoi-float-nav__group-title';
-          titleSpan.appendChild(link);
-          li.appendChild(titleSpan);
-          rootUl.appendChild(li);
-          currentGroup = li;
-          currentSublist = null;
-        } else {
-          if (!currentSublist) {
-            currentSublist = document.createElement('ul');
-            currentSublist.className = 'yoi-float-nav__sublist';
-            currentGroup.appendChild(currentSublist);
-          }
-          var subLi = document.createElement('li');
-          subLi.className = 'yoi-float-nav__h yoi-float-nav__h4';
-          subLi.appendChild(link);
-          currentSublist.appendChild(subLi);
-        }
-      });
-
-      list.appendChild(rootUl);
-    }
-
-    function addNavSortControls() {
-      var nav = document.querySelector('.yoi-float-nav');
-      if (!nav) return;
-      var list = nav.querySelector('.yoi-float-nav__list');
-      if (!list) return;
-
-      var lyricsTitle = null;
-      var groups = Array.prototype.slice.call(list.querySelectorAll('.yoi-float-nav__group-title'));
-      for (var i = 0; i < groups.length; i++) {
-        var ra = groups[i].querySelector('a');
-        if (ra && ra.textContent.trim() === '歌詞翻譯') { lyricsTitle = groups[i]; break; }
-      }
-      if (!lyricsTitle) return;
-
-      var existing = lyricsTitle.querySelector('.yoi-nav-sort-bar');
-      if (existing) existing.remove();
-
-      var mainSortBar = document.getElementById('yoi-sort-bar');
-      var activeSort = 'orig';
-      if (mainSortBar) {
-        var activeEl = mainSortBar.querySelector('[data-sort].active');
-        if (activeEl) activeSort = activeEl.getAttribute('data-sort');
-      }
-
-      var bar = document.createElement('span');
-      bar.className = 'yoi-nav-sort-bar';
-      bar.appendChild(document.createTextNode('按'));
-
-      var dateBtn = document.createElement('button');
-      dateBtn.type = 'button';
-      dateBtn.setAttribute('data-nav-sort', 'date');
-      dateBtn.setAttribute('aria-pressed', activeSort === 'date' ? 'true' : 'false');
-      dateBtn.textContent = '釋出日期';
-      if (activeSort === 'date') dateBtn.className = 'active';
-      bar.appendChild(dateBtn);
-      bar.appendChild(document.createTextNode('/'));
-
-      var origBtn = document.createElement('button');
-      origBtn.type = 'button';
-      origBtn.setAttribute('data-nav-sort', 'orig');
-      origBtn.setAttribute('aria-pressed', activeSort === 'orig' ? 'true' : 'false');
-      origBtn.textContent = '分類';
-      if (activeSort === 'orig') origBtn.className = 'active';
-      bar.appendChild(origBtn);
-      bar.appendChild(document.createTextNode('排列'));
-
-      bar.addEventListener('click', function (e) {
-        var tgt = e.target.closest ? e.target.closest('[data-nav-sort]') : null;
-        if (!tgt || !window.yoiSetSort) return;
-        window.yoiSetSort(tgt.getAttribute('data-nav-sort'));
-      });
-
-      lyricsTitle.appendChild(bar);
-    }
-
-    function buildNavList() {
-      buildNavItems();
-      addNavSortControls();
-    }
+    // Phones: choosing a section closes the list; opening the search focuses its field
+    nav.querySelector('.yoi-float-nav__list').addEventListener('click', function (event) {
+      if (event.target.closest('a')) listPanel.open = false;
+    });
+    searchPanel.addEventListener('click', function () {
+      setTimeout(function () {
+        if (searchPanel.open) document.getElementById('yoi-search-input').focus();
+      }, 0);
+    });
 
     function openAncestorDetails(node) {
       if (!node || !node.closest) return;
@@ -195,10 +100,6 @@
     }
 
     function initYoiInPageSearch() {
-      var nav = document.querySelector('.yoi-float-nav');
-      if (!nav || nav.dataset.searchBound === '1') return;
-      nav.dataset.searchBound = '1';
-
       var scope = document.querySelector('body.page-yoishigure .trans');
       if (!scope) return;
 
@@ -215,6 +116,13 @@
       var hits = [];
       var activeIndex = -1;
       var metaHits = [];
+
+      // The other sort order, the verses not picked, the print notes. Text in a
+      // closed <details> still counts: a hit there opens it.
+      function isHidden(el) {
+        var box = el.closest('[data-yoi-view], .random-pick__box > *, .print-notes, .yoi-hidden');
+        return Boolean(box) && getComputedStyle(box).display === 'none';
+      }
 
       function collectCurrentMarks() {
         return Array.prototype.slice.call(scope.querySelectorAll(MARK_SELECTOR));
@@ -336,7 +244,7 @@
             if (!node || !node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
             var parent = node.parentElement;
             if (!parent) return NodeFilter.FILTER_REJECT;
-            if (parent.closest('[hidden], .yoi-hidden')) return NodeFilter.FILTER_REJECT;
+            if (isHidden(parent)) return NodeFilter.FILTER_REJECT;
             if (parent.closest('.yoi-float-nav')) return NodeFilter.FILTER_REJECT;
             if (parent.closest('.yoi-inline-panel')) return NodeFilter.FILTER_REJECT;
             if (parent.closest('script, style, code, pre, textarea, noscript')) return NodeFilter.FILTER_REJECT;
@@ -398,7 +306,7 @@
 
         var metaCandidates = Array.prototype.slice.call(scope.querySelectorAll(META_SELECTOR));
         metaCandidates.forEach(function (el) {
-          if (el.closest && el.closest('[hidden], .yoi-hidden')) return;
+          if (isHidden(el)) return;
           var meta = '';
           if (el.hasAttribute && el.hasAttribute('data-yoi-search')) {
             meta += ' ' + String(el.getAttribute('data-yoi-search') || '');
@@ -468,365 +376,13 @@
         highlight(input.value.trim());
       });
 
+      document.getElementById('yoi-sort-bar').addEventListener('change', function () {
+        highlight(input.value.trim());
+      });
+
       updateCount();
     }
 
-    function initYoiFloatNavScrollspy() {
-      var nav = document.querySelector('.yoi-float-nav');
-      if (!nav || nav.dataset.scrollspyBound === '1') return;
-      nav.dataset.scrollspyBound = '1';
-
-      if (nav._yoiScrollObserver) {
-        nav._yoiScrollObserver.disconnect();
-        nav._yoiScrollObserver = null;
-      }
-
-      var rows = Array.prototype.slice.call(nav.querySelectorAll('.yoi-float-nav__h'));
-      var entries = rows.map(function (row) {
-        var link = row.querySelector(':scope > a[href^="#"], :scope > .yoi-float-nav__group-title > a[href^="#"]') || row.querySelector('a[href^="#"]');
-        if (!link) return null;
-
-        var rawId = (link.getAttribute('href') || '').slice(1);
-        if (!rawId) return null;
-
-        var decodedId = rawId;
-        try { decodedId = decodeURIComponent(rawId); } catch (e) {}
-
-        var target = document.getElementById(decodedId) || document.getElementById(rawId);
-        if (!target) return null;
-
-        return { row: row, link: link, target: target };
-      }).filter(Boolean);
-
-      if (!entries.length) return;
-
-      function setActive(activeEntry) {
-        entries.forEach(function (entry) {
-          var isActive = entry === activeEntry;
-          entry.row.classList.toggle('is-active', isActive);
-          if (isActive) {
-            entry.link.setAttribute('aria-current', 'location');
-          } else {
-            entry.link.removeAttribute('aria-current');
-          }
-        });
-      }
-
-      entries.forEach(function (entry) {
-        entry.link.addEventListener('click', function () {
-          setActive(entry);
-        });
-      });
-
-      if (typeof IntersectionObserver !== 'undefined') {
-        var visibleEntries = new Set();
-        var observer = new IntersectionObserver(function (ioEntries) {
-          ioEntries.forEach(function (ioEntry) {
-            var matched = entries.find(function (e) { return e.target === ioEntry.target; });
-            if (!matched) return;
-            if (ioEntry.isIntersecting) {
-              visibleEntries.add(matched);
-            } else {
-              visibleEntries.delete(matched);
-            }
-          });
-
-          if (visibleEntries.size > 0) {
-            for (var i = 0; i < entries.length; i++) {
-              if (visibleEntries.has(entries[i])) {
-                setActive(entries[i]);
-                return;
-              }
-            }
-          }
-
-          var threshold = Math.max(120, window.innerHeight * 0.22);
-          var active = entries[0];
-          for (var j = 0; j < entries.length; j++) {
-            if (entries[j].target.getBoundingClientRect().top - threshold <= 0) {
-              active = entries[j];
-            } else {
-              break;
-            }
-          }
-          setActive(active);
-        }, { rootMargin: '-10% 0px -75% 0px', threshold: 0 });
-
-        entries.forEach(function (entry) {
-          observer.observe(entry.target);
-        });
-        nav._yoiScrollObserver = observer;
-      } else {
-        setActive(entries[0]);
-      }
-    }
-
-    function initMobileToggles() {
-      var nav = document.querySelector('.yoi-float-nav');
-      if (!nav) return;
-      var listBtn = nav.querySelector('.yoi-float-nav__list-toggle');
-      var searchBtn = nav.querySelector('.yoi-float-nav__search-toggle');
-      if (!listBtn || !searchBtn) return;
-      var list = nav.querySelector('.yoi-float-nav__list');
-
-      function syncMobileExpanded() {
-        listBtn.setAttribute('aria-expanded', nav.classList.contains('yoi--list-open') ? 'true' : 'false');
-        searchBtn.setAttribute('aria-expanded', nav.classList.contains('yoi--search-open') ? 'true' : 'false');
-      }
-
-      listBtn.addEventListener('click', function () {
-        nav.classList.toggle('yoi--list-open');
-        nav.classList.remove('yoi--search-open');
-        syncMobileExpanded();
-      });
-      searchBtn.addEventListener('click', function () {
-        var opening = !nav.classList.contains('yoi--search-open');
-        nav.classList.toggle('yoi--search-open');
-        nav.classList.remove('yoi--list-open');
-        syncMobileExpanded();
-        if (opening) {
-          var input = nav.querySelector('.yoi-float-nav__search-input');
-          if (input) setTimeout(function () { input.focus(); }, 0);
-        }
-      });
-      if (list) list.addEventListener('click', function (e) {
-        if (e.target && e.target.closest && e.target.closest('a')) {
-          nav.classList.remove('yoi--list-open');
-          syncMobileExpanded();
-        }
-      });
-      syncMobileExpanded();
-    }
-
-    function initDesktopToggle() {
-      var nav = document.querySelector('.yoi-float-nav');
-      if (!nav || nav.dataset.desktopToggleBound === '1') return;
-      nav.dataset.desktopToggleBound = '1';
-
-      var toggle = nav.querySelector('.yoi-float-nav__desktop-toggle');
-      if (!toggle) return;
-
-      var desktopQuery = window.matchMedia('(min-width: 550px)');
-      var DESKTOP_OPEN_GAP = 16;
-
-      function isDesktop() {
-        return desktopQuery.matches;
-      }
-
-      function shouldDefaultOpen() {
-        var scope = document.querySelector('body.page-yoishigure .trans');
-        if (!scope) return false;
-        var rect = scope.getBoundingClientRect();
-        if (!rect || rect.width <= 1 || rect.height <= 1) return false;
-        var contentRight = rect.right;
-        var rootFontPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-        var openWidth = Math.min(20 * rootFontPx, window.innerWidth - 0.75 * rootFontPx);
-        var openLeft = window.innerWidth - openWidth;
-        return openLeft - contentRight >= DESKTOP_OPEN_GAP;
-      }
-
-      function setDesktopOpen(open) {
-        nav.classList.toggle('yoi--desktop-open', open);
-        nav.classList.toggle('yoi--desktop-collapsed', !open);
-        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      }
-
-      function syncViewportState() {
-        if (!isDesktop()) {
-          nav.classList.remove('yoi--desktop-open');
-          nav.classList.remove('yoi--desktop-collapsed');
-          toggle.setAttribute('aria-expanded', 'false');
-          return;
-        }
-        setDesktopOpen(shouldDefaultOpen());
-      }
-
-      toggle.addEventListener('click', function () {
-        if (!isDesktop()) return;
-        setDesktopOpen(!nav.classList.contains('yoi--desktop-open'));
-      });
-
-      document.addEventListener('click', function (event) {
-        if (!isDesktop()) return;
-        if (!nav.classList.contains('yoi--desktop-open')) return;
-        if (nav.contains(event.target)) return;
-        setDesktopOpen(false);
-      });
-
-      document.addEventListener('keydown', function (event) {
-        if (!isDesktop()) return;
-        if (!nav.classList.contains('yoi--desktop-open')) return;
-        if (event.key !== 'Escape') return;
-        setDesktopOpen(false);
-      });
-
-      if (desktopQuery.addEventListener) {
-        desktopQuery.addEventListener('change', syncViewportState);
-      } else if (desktopQuery.addListener) {
-        desktopQuery.addListener(syncViewportState);
-      }
-
-      syncViewportState();
-    }
-
-    function initFloatNavReveal() {
-      var nav = document.querySelector('.yoi-float-nav');
-      if (!nav || nav.dataset.revealBound === '1') return;
-      nav.dataset.revealBound = '1';
-
-      var REVEAL_DELAY_MS = 90;
-      var CSS_WAIT_SAFETY_MS = 1200;
-      var revealed = false;
-      var cssReady = false;
-      var cssWatchDone = false;
-
-      function reveal() {
-        if (revealed) return;
-        revealed = true;
-        // Avoid first-show opacity tween; translucent nav background otherwise
-        // appears lighter during the fade from 0 -> 1.
-        nav.style.setProperty('transition', 'none', 'important');
-        nav.classList.remove('yoi--booting');
-        nav.classList.add('yoi--ready');
-        requestAnimationFrame(function () {
-          requestAnimationFrame(function () {
-            nav.style.removeProperty('transition');
-          });
-        });
-      }
-
-      function revealAfterLayout() {
-        requestAnimationFrame(function () {
-          requestAnimationFrame(function () {
-            window.setTimeout(reveal, REVEAL_DELAY_MS);
-          });
-        });
-      }
-
-      function markCssReadyAndReveal() {
-        if (cssReady) return;
-        cssReady = true;
-        revealAfterLayout();
-      }
-
-      function isNavCssReady() {
-        // In yoishigure.css the nav is a CSS grid; before that stylesheet loads
-        // it remains block-level, so this is a reliable readiness signal.
-        var styles = window.getComputedStyle(nav);
-        return styles.display === 'grid';
-      }
-
-      function watchCssReadyUntilTimeout() {
-        if (cssWatchDone) return;
-        if (isNavCssReady()) {
-          cssWatchDone = true;
-          markCssReadyAndReveal();
-          return;
-        }
-
-        requestAnimationFrame(watchCssReadyUntilTimeout);
-      }
-
-      if (isNavCssReady()) {
-        cssReady = true;
-        cssWatchDone = true;
-        reveal();
-        return;
-      }
-
-      var yoishigureStylesheet = document.querySelector('link[rel="stylesheet"][href*="css/yoishigure.css"]');
-      if (!yoishigureStylesheet) {
-        markCssReadyAndReveal();
-        return;
-      }
-
-      yoishigureStylesheet.addEventListener('load', markCssReadyAndReveal, { once: true });
-      yoishigureStylesheet.addEventListener('error', markCssReadyAndReveal, { once: true });
-      watchCssReadyUntilTimeout();
-      window.setTimeout(function () {
-        cssWatchDone = true;
-        markCssReadyAndReveal();
-      }, CSS_WAIT_SAFETY_MS);
-    }
-
-    // Called by the sort feature whenever the view changes.
-    // sectionItems: array of { id, text } to replace the h4 sub-items under 歌詞翻譯.
-    // Pass nothing to restore the original heading scan (full rebuild).
-    window.yoiNavRebuild = function (sectionItems) {
-      var nav = document.querySelector('.yoi-float-nav');
-      if (!nav) return;
-      var list = nav.querySelector('.yoi-float-nav__list');
-      if (!list) return;
-
-      if (!sectionItems) {
-        buildNavItems();
-        addNavSortControls();
-        delete nav.dataset.scrollspyBound;
-        initYoiFloatNavScrollspy();
-        return;
-      }
-
-      // Find the 歌詞翻譯 group inside the root list.
-      var groups = Array.prototype.slice.call(list.querySelectorAll('.yoi-float-nav__group'));
-      var lyricsGroup = null;
-      for (var i = 0; i < groups.length; i++) {
-        var a = groups[i].querySelector('.yoi-float-nav__group-title > a');
-        if (a && a.textContent.trim() === '歌詞翻譯') {
-          lyricsGroup = groups[i];
-          break;
-        }
-      }
-
-      if (!lyricsGroup) {
-        // Fallback: full rebuild
-        buildNavItems();
-        addNavSortControls();
-        delete nav.dataset.scrollspyBound;
-        initYoiFloatNavScrollspy();
-        return;
-      }
-
-      var sublist = lyricsGroup.querySelector('.yoi-float-nav__sublist');
-      if (sectionItems.length) {
-        if (!sublist) {
-          sublist = document.createElement('ul');
-          sublist.className = 'yoi-float-nav__sublist';
-          lyricsGroup.appendChild(sublist);
-        }
-        sublist.replaceChildren();
-        sectionItems.forEach(function (item) {
-          var subLi = document.createElement('li');
-          subLi.className = 'yoi-float-nav__h yoi-float-nav__h4';
-          var link = document.createElement('a');
-          link.className = 'color-link';
-          link.href = '#' + item.id;
-          link.textContent = item.text;
-          subLi.appendChild(link);
-          sublist.appendChild(subLi);
-        });
-      } else if (sublist) {
-        sublist.remove();
-      }
-
-      addNavSortControls();
-      delete nav.dataset.scrollspyBound;
-      initYoiFloatNavScrollspy();
-    };
-
-    function init() {
-      buildNavList();
-      initYoiFloatNavScrollspy();
-      initYoiInPageSearch();
-      initMobileToggles();
-      initDesktopToggle();
-      initFloatNavReveal();
-    }
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', init, { once: true });
-      return;
-    }
-
-    init();
+    document.addEventListener('DOMContentLoaded', initYoiInPageSearch);
   })();
 </script>

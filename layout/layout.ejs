@@ -102,7 +102,6 @@
     body { background: transparent; }
   </style>
 
-  <%- partial('partial/theme_init') %>
 
   <!-- Preload fonts
   –––––––––––––––––––––––––––––––––––––––––––––––––– -->
@@ -161,12 +160,6 @@
       backdrop-filter: blur(8px) saturate(67%);
     }
 
-    .yoi-float-nav.yoi--booting {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-
     @media (max-width: 549px) {
       .yoi-float-nav {
         display: none;
@@ -197,7 +190,13 @@
   <% if (page.layout === 'horizoncolumns') { %>
   <%- css('css/horizoncolumns.css') %>
   <% } %>
+  <%# After the stylesheets, so that it holds the parser until they have loaded.
+      Without a script here Chrome often shows the new page before it has the
+      old one's picture, and the page transition loses its fade-out. %>
+  <%- partial('partial/theme_init') %>
+  <% if (is_archive() || page.layout === 'horizoncolumns' || isTategakiPage) { %>
   <%- partial('partial/scroll_momentum') %>
+  <% } %>
 
   <!-- Favicon
   –––––––––––––––––––––––––––––––––––––––––––––––––– -->
@@ -235,9 +234,9 @@
         <main id="main-content" tabindex="-1">
           <div class="trans">
             <% if (page.yoishigure_index) { %>
-            <%- partial('partial/yoishigure_float_nav') %>
+            <%- partial('partial/yoishigure_float_nav', { nav: yoi_nav(body) }) %>
             <% } %>
-            <%- body %>
+            <%- isPageOrPost ? print_notes(body, url) : body %>
             <%- partial('partial/footer') %>
           </div>
         </main>
@@ -259,15 +258,12 @@
     </div>
 
   </div>
-  <% if (hasYoishigureStyles) { %>
+  <% if (hasYoishigureStyles && /href="\/Works\/Yoishigure\/(?!HonoRuka)[^".]+"/.test(body)) { %>
   <%- partial('partial/yoishigure_embed_preview') %>
   <% } %>
   
   <% if (is_post() && theme.article.embed_preview !== false) { %>
   <%- partial('partial/post_embed_preview') %>
-  <% } %>
-  <% if (isPageOrPost) { %>
-  <%- partial('partial/print_links_script') %>
   <% } %>
   <script>
     // Non-tategaki <details>: keep outside-click dismiss; sibling exclusivity
@@ -275,7 +271,7 @@
     // expand/collapse animation itself is pure CSS via ::details-content.
     (function () {
       function isManagedDetails(el) {
-        return el && el.tagName === 'DETAILS' && !el.closest('.tategaki-content');
+        return el && el.tagName === 'DETAILS' && !el.closest('.tategaki-content, .hcol-archive-toggle, .yoi-float-nav');
       }
 
       document.addEventListener('click', function (event) {
@@ -298,9 +294,9 @@
 
   <%- partial('partial/image_loaded_script') %>
 
+  <% if (is_archive() || page.layout === 'horizoncolumns') { %>
   <%- partial('partial/column_reflow_script') %>
-
-  <%- partial('partial/hash_pin_script') %>
+  <% } %>
 
 </body>
 

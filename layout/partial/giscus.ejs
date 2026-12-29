@@ -116,8 +116,8 @@
         container.appendChild(s);
       }
 
-      // Boot
-      loadGiscus();
+      // Boot (the inline lyric preview hides the comments)
+      if (!window.frameElement) loadGiscus();
 
       // React to theme toggles (theme switch toggles `html.darkmode`)
       var mo = new MutationObserver(function () {

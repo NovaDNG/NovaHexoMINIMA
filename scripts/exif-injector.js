@@ -131,6 +131,12 @@ const PAIR_ITEM = `<div\\b([^>]*)>\\s*(<img\\b${IMG_ATTRS}\\s*\\/?>)\\s*<\\/div>
 const PAIR_RE = new RegExp(`<div\\b([^>]*)>((?:\\s*${PAIR_ITEM}){2,})\\s*<\\/div>`, 'g');
 const PAIR_ITEM_RE = new RegExp(PAIR_ITEM, 'g');
 
+// Below 1060px a tap opens the photo's EXIF panel while the photo has :focus
+// (custom.css). -1 keeps it out of the Tab order. Linked photos are left alone.
+function makeTappable(html) {
+  return html.replace(/(<a\b[^>]*>\s*)?<img\b(?!\s+tabindex=)/g, (match, link) => link ? match : '<img tabindex="-1"');
+}
+
 // A full-width photo row: the .photo-row--full utility class (custom.css), or
 // a legacy hand-written inline flex style at 100vw.
 function isFullWidthFlex(divAttrs) {
@@ -166,7 +172,7 @@ function processPairs(html, exifMap) {
     const attrs = /\bclass="/.test(rowAttrs)
       ? rowAttrs.replace(/\bclass="/, 'class="exif-pair ')
       : `${rowAttrs.trimEnd()} class="exif-pair"`;
-    return `<div${attrs}>${out.join('')}</div>${buildDuo(exifBySide.left, exifBySide.right, 'pair')}`;
+    return `<div${attrs}>${makeTappable(out.join(''))}</div>${buildDuo(exifBySide.left, exifBySide.right, 'pair')}`;
   });
 }
 
@@ -225,7 +231,7 @@ function processGalleryRuns(html) {
     const attrs = /\bclass="/.test(pAttrs)
       ? pAttrs.replace(/\bclass="/, 'class="exif-duo-src ')
       : `${pAttrs.trimEnd()} class="exif-duo-src"`;
-    out += html.slice(cursor, m.index) + `<p${attrs}>${content}</p>` + (duoAfter.get(k) || '');
+    out += html.slice(cursor, m.index) + `<p${attrs}>${makeTappable(content)}</p>` + (duoAfter.get(k) || '');
     cursor = m.index + whole.length;
   });
   return out + html.slice(cursor);
@@ -280,7 +286,8 @@ function processHtml(html, exifMap, dimsMap = {}) {
       if (!exifHTML) return `${cleanedImgTag}${closeLink}`;
       labelled++;
       const cls = getExifClass(alt);
-      return `${cleanedImgTag}${closeLink}<small class="exif ${cls}">${exifHTML}</small>`;
+      const photo = closeLink ? cleanedImgTag : makeTappable(cleanedImgTag);
+      return `${photo}${closeLink}<small class="exif ${cls}">${exifHTML}</small>`;
     });
 
     const hasAutoXpan = contentImgCount > 0 && allAutoXpan;

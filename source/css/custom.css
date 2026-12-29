@@ -7,7 +7,6 @@
     /* 行末の句読点・閉じ括弧、行頭の開き括弧を枠の外にぶら下げる。今は Safari 17.4 以降だけ（Chrome・Firefox は無視） */
     hanging-punctuation: first allow-end last;
     --shadow-default: 0 6px 12px rgba(80, 0, 0, 0.16);
-    /* Single source of truth — keep in sync with DETAILS_ANIM_MS read in tategaki_script.ejs */
     --details-anim-ms: 200;
 
     /* Spacing scale (1rem = 16px, DEC-05). Every margin/padding/gap in the
@@ -817,6 +816,11 @@ p[data-mm] {
    the content-box top, keeping .exif top:0 flush with the image top.    */
 .exif-para { position: relative; line-height: 0; }
 
+/* Focusable for the tap panel below only: a clicked photo gets no ring */
+img[tabindex]:focus {
+    outline: none;
+}
+
 /* EXIF text — the per-photo label and the shared side-by-side panel
    (.exif-duo, below 1060px only) */
 .exif,
@@ -917,7 +921,7 @@ html.darkmode .exif-duo { color: rgba(200, 190, 185, 0.38); }
 /* Below 1060px there's no room beside the photo for the hover label
    (full-bleed image = min(844.8px, 100vw); a ~70px side gap needs 1060px),
    so the label becomes a collapsed panel directly under its photo that a
-   tap opens (exif_panel_script.ejs), with the <details> panel's full-bleed
+   tap opens, with the <details> panel's full-bleed
    recessed look and slide. Side-by-side photos open the one shared
    .exif-duo panel the build puts after them; photo R's EXIF right-aligned.
    Panels ignore taps (pointer-events: none) so the right-edge nav rail
@@ -948,8 +952,21 @@ html.darkmode .exif-duo { color: rgba(200, 190, 185, 0.38); }
     .exif-duo { display: flex; clear: both; }
     .exif-duo__r { margin-left: auto; text-align: right; }
 
-    .exif.is-open,
-    .exif-duo.is-open {
+    /* A tapped photo holds focus: exif-injector.js gives it tabindex="-1", so
+       it takes focus on a tap but stays out of the Tab order. Tapping anything
+       else moves the focus away and closes the panel. The focused photo ignores
+       taps, so a second tap lands on the paragraph behind it and closes it too;
+       so does the other photo of its pair, which shares the panel.
+       Escape: exif_panel_script.ejs. */
+    img[tabindex]:focus,
+    .exif-pair:has(img:focus) img {
+        pointer-events: none;
+    }
+
+    :where(img:focus) + .exif,
+    :where(.exif-pair:has(img:focus)) + .exif-duo,
+    :where(.exif-duo-src:has(img:focus)) + .exif-duo,
+    :where(.exif-duo-src:has(img:focus) + .exif-duo-src) + .exif-duo {
         block-size: auto;
         padding-block: var(--space-media);
         visibility: visible;
@@ -999,6 +1016,10 @@ html.darkmode .exif-duo { color: rgba(200, 190, 185, 0.38); }
 @media (min-width: 550px) and (max-width: 1059px) {
     .exif-gallery-left,
     .exif-gallery-right { display: none; }
+
+    .exif-duo-src:has(img:focus) img,
+    .exif-duo-src:has(img:focus) + .exif-duo-src img,
+    .exif-duo-src:has(+ .exif-duo-src img:focus) img { pointer-events: none; }
 
     .container p.exif-duo-src > img { margin-bottom: 0; }
     .exif-duo--gallery { margin-bottom: var(--space-media); }
@@ -1455,7 +1476,7 @@ a.footer-link:focus {
 #logoDark {
     max-width: 128px;
     height: auto;
-    transition: opacity 0.7s ease-in-out;
+    transition: opacity 0.7s ease-in-out, visibility 0.7s;
 }
 
 /* Optical alignment on phones, where the logo sits on the left edge of the
@@ -1471,16 +1492,17 @@ a.footer-link:focus {
 
 /* Light mode: show light logo */
 #logoLight { opacity: 1; }
-#logoDark  { opacity: 0; }
+#logoDark  { opacity: 0; visibility: hidden; }
 
 /* Dark mode: swap to dark logo */
 html.darkmode #logoLight {
     opacity: 0;
-    pointer-events: none;
+    visibility: hidden;
 }
 
 html.darkmode #logoDark {
     opacity: 1;
+    visibility: visible;
 }
 
 
@@ -1902,40 +1924,20 @@ details:where(:not(.tategaki-content details)) > :last-child:where(:not(:has(img
     }
 }
 
-/* Tategaki <details>: vertical-rl columns use keyframe fade + scroll-offset restore */
-.tategaki-content details > :not(summary) {
-    transform-origin: top;
+/* Tategaki <details>: the columns fade in place. content-visibility stays
+   visible until the closing fade has ended. */
+.tategaki-content details::details-content {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--space-2xs)));
+    transition:
+        opacity calc(var(--details-anim-ms) * 1ms) ease-in,
+        transform calc(var(--details-anim-ms) * 1ms) ease-in,
+        content-visibility calc(var(--details-anim-ms) * 1ms) allow-discrete;
 }
 
-.tategaki-content details[open] > :not(summary) {
-    animation: details-open calc(var(--details-anim-ms) * 1ms) ease-in both;
-}
-
-.tategaki-content details.is-closing > :not(summary) {
-    animation: details-close calc(var(--details-anim-ms) * 1ms) ease-in both;
-    pointer-events: none;
-}
-
-@keyframes details-open {
-    from {
-        opacity: 0;
-        transform: translateY(calc(-1 * var(--space-2xs)));
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-@keyframes details-close {
-    from {
-        opacity: 1;
-        transform: translateY(0);
-    }
-    to {
-        opacity: 0;
-        transform: translateY(calc(-1 * var(--space-2xs)));
-    }
+.tategaki-content details[open]::details-content {
+    opacity: 1;
+    transform: none;
 }
 
 
@@ -1943,7 +1945,8 @@ details:where(:not(.tategaki-content details)) > :last-child:where(:not(:has(img
    PRINT
    ============================================================ */
 
-/* Safety net: never show print endnotes on screen if afterprint didn't fire */
+/* Link endnotes, for paper only: written at build time by print-notes.js, on
+   the KosakuHonoka page at print time by print_links_script.ejs */
 .print-note-ref,
 .print-notes {
     display: none;
@@ -1977,15 +1980,19 @@ details:where(:not(.tategaki-content details)) > :last-child:where(:not(:has(img
         background-clip: border-box !important;
         -webkit-background-clip: border-box !important;
     }
-    /* Link endnotes — markers and list are injected by the print-endnotes script in layout.ejs */
     .print-note-ref {
         display: inline !important;
+    }
+    sup.print-note-ref {
         font-size: 0.7em;
         line-height: 0;
         margin-left: 0.1em;
         color: #e2001a;
         text-decoration: none;
         text-combine-upright: all;
+    }
+    .print-note-cite {
+        display: none;
     }
     .print-notes {
         display: block !important;
@@ -2248,8 +2255,7 @@ details:where(:not(.tategaki-content details)) > :last-child:where(:not(:has(img
    more. They render outside .trans, whose entry animation would trap fixed
    elements, so <body> carries the scroller's timeline over to them.
    The fade is on the layers: opacity on the strip would turn their
-   backdrop-filter off. Browsers without scroll timelines use the
-   .fade-left/.fade-right classes set by the page scripts. */
+   backdrop-filter off. */
 .edge-veil {
     --veil-color: #eae6e2;
     display: none;
@@ -2340,15 +2346,15 @@ body:has(.edge-veil) {
 .edge-veil > b:nth-child(3) { --blur: 4px; --from: 56%; }
 .edge-veil > b:nth-child(4) { --blur: 16px; --from: 87%; }
 
-@supports not (animation-timeline: scroll()) {
-    .edge-veil > b {
-        animation: none;
-    }
+/* Tategaki scrolls right to left (user.css): its timeline starts at the right */
+body:has(.tategaki-scroll) .edge-veil--start > b {
+    animation-direction: reverse;
+    animation-range: calc(100% - var(--rail-width)) 100%;
+}
 
-    body:has(.fade-left) .edge-veil--start > b,
-    body:has(.fade-right) .edge-veil--end > b {
-        opacity: 1;
-    }
+body:has(.tategaki-scroll) .edge-veil--end > b {
+    animation-direction: normal;
+    animation-range: 0 var(--rail-width);
 }
 
 @keyframes edge-veil-show {
@@ -2471,6 +2477,38 @@ html.darkmode .yoi-inline-panel {
     text-align: center; /* centers the inline <img> inside the block-level <a> */
 }
 
+/* Random pick (scripts/random-pick.js): the box is a random number of px wide,
+   and a container query per item turns that number into the item shown. The
+   item then takes its real width from --pick-width, which the box registers as
+   a length before it stops being the container the item measures. */
+@property --pick-width {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 0px;
+}
+
+.random-pick {
+    display: block;
+    container-type: inline-size;
+}
+
+.random-pick__box {
+    --pick-width: 100cqi;
+    display: block;
+    container-type: inline-size;
+}
+
+.random-pick__box > * {
+    display: none;
+    width: var(--pick-width);
+}
+
+@supports not (width: random(1px, 2px, 1px)) {
+    .random-pick__box > :first-child {
+        display: block;
+    }
+}
+
 /* Space before the random verse (replaces the second <br /> on /random) */
 #random-verse {
     margin-top: var(--space-lg);
@@ -2483,6 +2521,10 @@ html.darkmode .yoi-inline-panel {
     position: relative;
     left: 50%;
     transform: translateX(-50%)
+}
+
+.random-frame__img[style*="--img-w"] {
+    width: min(calc(var(--img-w) * 1px), 100vw, calc(100dvh * var(--img-w) / var(--img-h)));
 }
 
 /* ============================================================
@@ -2517,10 +2559,12 @@ html.darkmode .yoi-inline-panel {
     }
 
     .trans,
-    #pheader,
-    .tategaki-content details[open] > :not(summary),
-    .tategaki-content details.is-closing > :not(summary) {
+    #pheader {
         animation: none;
+    }
+
+    .tategaki-content details::details-content {
+        transition: none;
     }
 
     .svg-hov:hover,

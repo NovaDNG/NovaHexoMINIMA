@@ -1,22 +1,7 @@
 <%- partial('partial/random-frame') %>
 <%- partial('partial/random-article') %>
-<p id="random-verse"></p>
-
-<script>
-(function () {
-  const verses = <%- yoi_verses_json() %>;
-  const target = document.getElementById("random-verse");
-  if (!target || !verses.length) return;
-  const v = verses[Math.floor(Math.random() * verses.length)];
-  const link = document.createElement("a");
-  link.className = "color-link";
-  link.style.setProperty("--link-color", "#007BBB");
-  link.style.setProperty("--link-hover-accent", "#007BBB");
-  link.style.fontWeight = "normal";
-  link.href = v.href;
-  link.textContent = v.text;
-  target.replaceChildren("「", link, "」");
-})();
-</script>
+<p id="random-verse"><%- random_pick(yoi_verses().map(function (verse) {
+  return '「<a class="color-link" style="--link-color: #007BBB; --link-hover-accent: #007BBB; font-weight: normal" href="' + verse.href + '">' + verse.text + '</a>」';
+}), 'span') %></p>
 
 <hr>

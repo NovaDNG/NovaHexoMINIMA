@@ -2,6 +2,9 @@
 <link rel="preconnect" href="https://p.typekit.net" crossorigin>
 <script>
   (function(d) {
+    // Not in the lyric preview: arriving late, they would lay the text out again
+    // while its panel opens
+    if (window.frameElement) return;
     var config = {
       kitId: 'wgq1qkn',
       scriptTimeout: 3000,

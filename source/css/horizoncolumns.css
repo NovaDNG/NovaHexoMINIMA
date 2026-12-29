@@ -36,28 +36,25 @@
   margin-bottom: 0;
 }
 
+/* An empty <details>: its open state shows the archived columns after it */
 .hcol-archive-toggle {
-  appearance: none;
-  -webkit-appearance: none;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  padding: 0;
   margin: 0;
-  height: auto;
-  font: inherit;
+}
+
+.hcol-archive-toggle::details-content {
+  display: none;
+}
+
+.hcol-archive-toggle > summary {
+  display: block;
+  margin: 0;
   letter-spacing: normal;
-  text-transform: none;
-  line-height: inherit;
-  color: inherit;
-  text-align: start;
-  cursor: pointer;
   min-inline-size: 24px;
   min-block-size: 24px;
 }
 
 @media (pointer: coarse) {
-  .hcol-archive-toggle {
+  .hcol-archive-toggle > summary {
     min-inline-size: 44px;
     min-block-size: 44px;
   }
@@ -68,7 +65,7 @@
   display: none;
 }
 
-.hcol-scroll.archive-open .hcol-group--archived {
+.hcol-archive-toggle[open] ~ .hcol-group--archived {
   display: block;
 }
 
@@ -316,24 +313,24 @@
     display: none;
   }
 
-  /* Archive toggle: pointer cursor and dim/reveal label */
-  .hcol-archive-toggle {
-    cursor: pointer;
+  .hcol-archive-toggle > summary {
+    display: flex;
   }
 
+  /* Archive toggle: dim/reveal label */
   .hcol-archive-toggle .hcol-label {
     opacity: 0.56;
     transition: opacity 0.2s ease;
   }
 
   .hcol-archive-toggle:hover .hcol-label,
-  .hcol-archive-toggle:focus-visible .hcol-label,
-  .hcol-scroll.archive-open .hcol-archive-toggle .hcol-label {
+  .hcol-archive-toggle > :focus-visible .hcol-label,
+  .hcol-archive-toggle[open] .hcol-label {
     opacity: 1;
   }
 
   /* Reveal archive columns when open */
-  .hcol-scroll.archive-open .hcol-group--archived {
+  .hcol-archive-toggle[open] ~ .hcol-group--archived {
     display: flex;
   }
 

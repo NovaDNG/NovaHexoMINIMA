@@ -1,36 +1,7 @@
 <script>
   (function () {
-    var hasCssScrollTimeline = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('animation-timeline', 'scroll()');
     var portraitQuery = window.matchMedia('(orientation: portrait)');
     var archiveScroll = document.querySelector('.archive-scroll');
-    var edgeFadeRaf = 0;
-    function applyEdgeFadeState() {
-      if (!archiveScroll) return;
-      if (portraitQuery.matches) {
-        archiveScroll.classList.remove('fade-left', 'fade-right');
-        return;
-      }
-      var maxScrollLeft = archiveScroll.scrollWidth - archiveScroll.clientWidth;
-      if (maxScrollLeft <= 1) {
-        archiveScroll.classList.remove('fade-left', 'fade-right');
-        return;
-      }
-      archiveScroll.classList.toggle('fade-left', archiveScroll.scrollLeft > 1);
-      archiveScroll.classList.toggle('fade-right', archiveScroll.scrollLeft < maxScrollLeft - 1);
-    }
-    function updateEdgeFadeState() {
-      if (hasCssScrollTimeline) return;
-      if (edgeFadeRaf) return;
-      edgeFadeRaf = requestAnimationFrame(function () {
-        edgeFadeRaf = 0;
-        applyEdgeFadeState();
-      });
-    }
-    if (archiveScroll && !hasCssScrollTimeline) {
-      archiveScroll.addEventListener('scroll', updateEdgeFadeState, { passive: true });
-      window.addEventListener('resize', updateEdgeFadeState);
-      updateEdgeFadeState();
-    }
     if (archiveScroll && window.createMomentumScroller) {
       var addVelocity = window.createMomentumScroller(archiveScroll);
       archiveScroll.addEventListener('wheel', function (event) {

@@ -1,417 +1,81 @@
-<%
-  var _yoiLang = String(page.lang || 'zh-Hant').trim();
-  if (_yoiLang.toLowerCase() === 'jp') _yoiLang = 'ja';
-%>
 <script>
+  // A click on a lyric link opens the song in a panel below the link's
+  // paragraph: the song's own page in an iframe, where yoishigure.css
+  // (html.embed) leaves only the text. Modified clicks and narrow screens (the
+  // vertical text needs 901px) follow the link as usual.
   (function () {
-    // ========================================================================
-    // YOISHIGURE — INLINE LYRICS PANEL
-    // Loaded on pages with `yoishigure_index: true` or `tategaki: true`.
-    // Click on a /Works/Yoishigure/<song> link → fetch song HTML, extract
-    // .tategaki-stage, render in an iframe inside an inline recessed panel
-    // inserted as the next sibling of the clicked link's block ancestor.
-    // ========================================================================
+    var LYRIC_LINK = '.trans a[href^="/Works/Yoishigure/"]:not([href^="/Works/Yoishigure/HonoRuka"], [href$=".m4a"])';
+    var wide = window.matchMedia('(min-width: 979px)');
+    var open = null;
 
-    const MIN_TATEGAKI_WIDTH = 920;
-    const EMBED_VIEWPORT_RATIO = 0.94;
-    const ANIM_SAFETY_MS = 280;
-    const PRESET_HEIGHT_FLOOR = 420;
-    const PRESET_HEIGHT_CEILING = 800;
-    const PRESET_HEIGHT_RATIO = 0.66;
-    const INSERT_BLOCK_SELECTOR = 'p, li, blockquote, h3, h4, summary, center';
-    const supportsInterpolateSize = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('interpolate-size', 'allow-keywords');
-
-    // Module state
-    let openPanel = null;
-    let openLink = null;
-    let clickToken = 0;
-    let parsing = false;
-    const prefetchCache = new Map();
-
-    const styleHrefs = [...document.querySelectorAll('link[rel="stylesheet"]')]
-      .map(link => link.getAttribute('href'))
-      .filter(Boolean);
-
-    function escapeHtml(text) {
-      return String(text || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function safeInlineScript(text) {
-      return String(text || '').replace(/<\/script/gi, '<\\/script');
-    }
-
-    function isYoishigureDetailLink(anchor) {
-      if (!anchor?.href) return false;
-      if (anchor.closest('.yoi-float-nav') || anchor.closest('.yoi-inline-panel')) return false;
-      if (anchor.hasAttribute('download')) return false;
-
-      const rawHref = anchor.getAttribute('href') || '';
-      if (!rawHref || rawHref.charAt(0) === '#') return false;
-
-      let url;
-      try { url = new URL(anchor.href, window.location.href); }
-      catch (e) { return false; }
-
-      if (url.origin !== window.location.origin) return false;
-      if (!/^\/Works\/Yoishigure\//.test(url.pathname)) return false;
-      if (/\/Works\/Yoishigure\/?$/i.test(url.pathname)) return false;
-      if (/^\/Works\/Yoishigure\/HonoRuka(?:\/|$)/i.test(url.pathname)) return false;
-      if (/\.m4a$/i.test(url.pathname)) return false;
-      return true;
-    }
-
-    function canOpenEmbedInViewport() {
-      return Math.floor(window.innerWidth * EMBED_VIEWPORT_RATIO) >= MIN_TATEGAKI_WIDTH;
-    }
-
-    function findTategakiScript(doc) {
-      // Select by the stable marker attribute set on tategaki_script.ejs's <script>,
-      // NOT by matching its source text: HTML minification renames variables and
-      // normalizes quotes in the built pages, which silently breaks any literal
-      // text match — that is exactly the regression this lookup used to suffer.
-      const script = doc.querySelector('script[data-yoi-tategaki]');
-      return script ? script.textContent : '';
-    }
-
-    function buildEmbedHtml(stageHtml, scriptText, title) {
-      const cssLinks = styleHrefs
-        .map(href => `<link rel="stylesheet" href="${escapeHtml(href)}">`)
-        .join('\n');
-
-      const themeBootstrap = `(function () {
-  var media = window.matchMedia("(prefers-color-scheme: dark)");
-  var stored = null;
-  try { stored = localStorage.getItem("preferredTheme"); } catch (e) {}
-  var isDark = stored === "dark" || (stored !== "light" && media.matches);
-  if (isDark) {
-    document.documentElement.classList.add("darkmode");
-    if (document.body) document.body.classList.add("darkmode");
-  }
-})();`;
-
-      return `<!DOCTYPE html>
-<html lang="<%= _yoiLang %>">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<base href="${escapeHtml(window.location.origin + '/')}">
-<title>${escapeHtml(title || 'Tategaki Preview')}</title>
-${cssLinks}
-<style>
-  html, body {
-    margin: 0; padding: 0;
-    background: transparent;
-    overflow: auto;
-    min-height: 0 !important;
-    height: auto !important;
-  }
-  .yoi-embed-root { width: 100%; }
-  .yoi-embed-root .tategaki-stage {
-    width: 100% !important;
-    max-width: none !important;
-    margin: 0 !important;
-  }
-  .yoi-embed-root .tategaki-scroll {
-    box-sizing: content-box !important;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
-    scrollbar-gutter: stable !important;
-    padding-bottom: var(--space-rail) !important;
-  }
-</style>
-<script>${safeInlineScript(themeBootstrap)}<\/script>
-</head>
-<body class="page-yoishigure page-yoishigure-sub">
-<div class="yoi-embed-root">
-${stageHtml}
-</div>
-${scriptText ? `<script>${safeInlineScript(scriptText)}<\/script>` : ''}
-<script>
-document.querySelectorAll('a[href]').forEach(function(a) {
-  try {
-    if (new URL(a.href).origin !== window.location.origin) {
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-    }
-  } catch (e) {}
-});
-<\/script>
-</body>
-</html>`;
-    }
-
-    function fetchSongContent(pathname, { priority } = {}) {
-      if (prefetchCache.has(pathname)) return prefetchCache.get(pathname);
-      const fetchOpts = { credentials: 'same-origin' };
-      if (priority) fetchOpts.priority = priority;
-      const promise = fetch(pathname, fetchOpts)
-        .then(r => { if (!r.ok) throw new Error('fetch failed'); return r.text(); })
-        .then(html => {
-          const doc = new DOMParser().parseFromString(html, 'text/html');
-          const stage = doc.querySelector('.tategaki-stage');
-          if (!stage) throw new Error('no tategaki-stage');
-          return {
-            stageHtml: stage.outerHTML,
-            scriptText: findTategakiScript(doc),
-            title: doc.title || '',
-            lang: doc.documentElement ? doc.documentElement.getAttribute('lang') : ''
-          };
-        });
-      prefetchCache.set(pathname, promise);
-      return promise;
-    }
-
-    function fitFrameHeightToContent(panel, frame) {
-      if (!frame.contentDocument) return;
-      const doc = frame.contentDocument;
-      const root = doc.querySelector('.yoi-embed-root');
-      let measured = root ? Math.ceil(root.getBoundingClientRect().height) : 0;
-      if (!measured) {
-        measured = Math.max(
-          doc.body ? Math.ceil(doc.body.scrollHeight) : 0,
-          doc.documentElement ? Math.ceil(doc.documentElement.scrollHeight) : 0
-        );
-      }
-      if (!measured) return;
-      const maxHeight = Math.floor(window.innerHeight * 0.86);
-      frame.style.height = Math.min(maxHeight, Math.max(420, measured + 2)) + 'px';
-      // Sync panel height while it's still locked (during the initial expand)
-      if (!supportsInterpolateSize && panel.dataset.heightLocked === 'true') {
-        panel.style.height = panel.scrollHeight + 'px';
-      }
-    }
-
-    function createPanel(href) {
-      const panel = document.createElement('div');
-      panel.className = 'yoi-inline-panel';
-      panel.dataset.href = href;
-      const inner = document.createElement('div');
-      inner.className = 'yoi-inline-panel__inner';
-      const iframe = document.createElement('iframe');
-      iframe.className = 'yoi-inline-panel__frame';
-      iframe.loading = 'lazy';
-      iframe.title = 'Tategaki preview';
-      inner.appendChild(iframe);
-      panel.appendChild(inner);
-      return { panel, iframe };
-    }
-
-    function findInsertionTarget(link) {
-      return link.closest(INSERT_BLOCK_SELECTOR) || link;
-    }
-
-    function collapseAndRemove(panel, link) {
-      // On every path: dropping is-loaded animates the panel's margins (and the
-      // frame's opacity) back to 0 alongside the height.
+    function close() {
+      var panel = open.panel;
+      open.link.classList.remove('yoi-inline-panel-open-link');
+      open = null;
       panel.classList.remove('is-loaded');
-      if (!supportsInterpolateSize) {
-        const startH = panel.getBoundingClientRect().height;
-        panel.style.height = startH + 'px';
-        void panel.offsetHeight; // force reflow so the explicit height is registered
-        panel.style.height = '0';
-      }
-      if (link) link.classList.remove('yoi-inline-panel-open-link');
-      const followingSibling = panel.nextElementSibling;
-      if (followingSibling) followingSibling.classList.remove('yoi-inline-panel-following');
-      let removed = false;
-      const finalize = () => {
-        if (removed) return;
-        removed = true;
-        if (panel._resizeObserver) {
-          panel._resizeObserver.disconnect();
-          panel._resizeObserver = null;
-        }
-        panel.remove();
-      };
-      // Not { once: true }: margin-block and the frame's opacity also end
-      // transitions here, and whichever came first would consume the listener.
-      panel.addEventListener('transitionend', function onEnd(e) {
-        if (e.target !== panel || (e.propertyName !== 'height' && e.propertyName !== 'block-size')) return;
-        panel.removeEventListener('transitionend', onEnd);
-        finalize();
-      });
-      setTimeout(finalize, ANIM_SAFETY_MS);
+      panel.style.height = 0;
+      setTimeout(function () { panel.remove(); }, 250); // the 0.2s transition
     }
 
-    async function openOrSwitch(link) {
-      const url = new URL(link.href, window.location.href);
-      const token = ++clickToken;
-      parsing = true;
-
-      const { panel, iframe } = createPanel(link.getAttribute('href'));
-      const target = findInsertionTarget(link);
-      target.parentNode.insertBefore(panel, target.nextSibling);
-      if (!supportsInterpolateSize) {
-        void panel.offsetHeight; // ensure starting height:0 is registered before transition
-      }
-      // calc(50% - 50vw) assumes a centered containing block. In date-sort mode
-      // the panel lands inside a flex child with a different offset, so correct it.
-      const panelLeft = panel.getBoundingClientRect().left;
-      if (panelLeft !== 0) {
-        const currentML = parseFloat(getComputedStyle(panel).marginLeft) || 0;
-        panel.style.marginLeft = Math.round(currentML - panelLeft) + 'px';
-      }
-
+    function show(link) {
+      var panel = document.createElement('div');
+      var frame = document.createElement('iframe');
+      panel.className = 'yoi-inline-panel';
+      frame.className = 'yoi-inline-panel__frame';
+      frame.title = link.textContent;
+      frame.src = link.pathname; // no #hash: that would scroll this page too
+      panel.append(frame);
+      (link.closest('p, li, blockquote, h3, h4, summary, center') || link).after(panel);
+      // Its margin assumes a centred column; the date view's is not
+      panel.style.marginLeft = 'calc(50% - 50vw - ' + panel.getBoundingClientRect().left + 'px)';
       link.classList.add('yoi-inline-panel-open-link');
-      const followingSibling = panel.nextElementSibling;
-      if (followingSibling) followingSibling.classList.add('yoi-inline-panel-following');
+      open = { link: link, panel: panel };
 
-      // Simultaneously collapse previous panel (if any)
-      const previousPanel = openPanel;
-      const previousLink = openLink;
-      if (previousPanel && previousPanel !== panel) {
-        collapseAndRemove(previousPanel, previousLink);
+      // Scrolls the page while the panel grows, just far enough to end with all
+      // of it on screen: each frame covers the same share of the way left as
+      // the panel does of its height.
+      function follow(before) {
+        if (!open || open.panel !== panel) return;
+        var box = panel.getBoundingClientRect();
+        var full = frame.getBoundingClientRect().height;
+        var way = Math.min(box.top, Math.max(0, box.top + full - window.innerHeight));
+        window.scrollBy({ top: way * (box.height - before) / (full - before), behavior: 'instant' });
+        if (box.height < full) requestAnimationFrame(function () { follow(box.height); });
       }
 
-      openPanel = panel;
-      openLink = link;
+      // Not a vertical page after all
+      frame.addEventListener('load', function () {
+        if (!frame.contentDocument.querySelector('.tategaki-stage')) location.href = link.href;
+      });
 
-      try {
-        const { stageHtml, scriptText, title, lang } = await fetchSongContent(url.pathname);
-        if (token !== clickToken) return;
-
-        const srcdoc = buildEmbedHtml(stageHtml, scriptText, title || link.textContent || '');
-
-        // Pre-size iframe BEFORE srcdoc so its contentWindow has real
-        // dimensions when stylesheets evaluate. Without this, the iframe
-        // loads at height:0 and the inside-iframe (max-width: 900px) media
-        // query collapses tategaki to horizontal-tb mode.
-        const presetHeight = Math.max(
-          PRESET_HEIGHT_FLOOR,
-          Math.min(Math.floor(window.innerHeight * PRESET_HEIGHT_RATIO), PRESET_HEIGHT_CEILING)
-        );
-        iframe.style.height = presetHeight + 'px';
-
-        iframe.addEventListener('load', function onLoad() {
-          if (token !== clickToken) return;
-          if (lang && iframe.contentDocument && iframe.contentDocument.documentElement) {
-            iframe.contentDocument.documentElement.lang = lang;
-          }
-
-          const reveal = () => {
-            if (token !== clickToken) return;
-            fitFrameHeightToContent(panel, iframe);
-
-            if (supportsInterpolateSize) {
+      // From tategaki_script.ejs, once the text is in and styled. `load` would
+      // also wait for the visit counter.
+      frame.addEventListener('embed', function () {
+        var page = frame.contentDocument;
+        page.documentElement.classList.add('embed');
+        page.querySelectorAll('a[href^="http"]').forEach(function (a) { a.target = '_blank'; });
+        // Fonts and layout come first, or they would interrupt the animation
+        Promise.race([page.fonts.ready, new Promise(function (done) { setTimeout(done, 600); })]).then(function () {
+          new ResizeObserver(function () {
+            frame.style.height = 'min(' + Math.ceil(page.body.offsetHeight) + 'px, 86vh + var(--space-rail))';
+            requestAnimationFrame(function () {
+              if (!open || open.panel !== panel) return;
+              panel.style.height = frame.style.height;
               panel.classList.add('is-loaded');
-            } else {
-              panel.dataset.heightLocked = 'true';
-              panel.style.height = panel.scrollHeight + 'px';
-              panel.classList.add('is-loaded');
-
-              let unlocked = false;
-              const unlock = () => {
-                if (unlocked) return;
-                unlocked = true;
-                panel.style.height = 'auto';
-                panel.dataset.heightLocked = 'false';
-              };
-              panel.addEventListener('transitionend', function onEnd(e) {
-                if (e.target !== panel || e.propertyName !== 'height') return;
-                panel.removeEventListener('transitionend', onEnd);
-                unlock();
-              });
-              setTimeout(unlock, ANIM_SAFETY_MS);
-            }
-          };
-
-          const frameDoc = iframe.contentDocument;
-          if (frameDoc && typeof ResizeObserver === 'function') {
-            const ro = new ResizeObserver(() => {
-              if (token !== clickToken) return;
-              fitFrameHeightToContent(panel, iframe);
+              follow(0);
             });
-            if (frameDoc.documentElement) ro.observe(frameDoc.documentElement);
-            const embedRoot = frameDoc.querySelector('.yoi-embed-root');
-            if (embedRoot) ro.observe(embedRoot);
-            panel._resizeObserver = ro;
-          }
-          if (frameDoc?.fonts?.ready?.then) {
-            let revealed = false;
-            const safety = setTimeout(() => { if (!revealed) { revealed = true; reveal(); } }, 600);
-            const onReady = () => { if (!revealed) { revealed = true; clearTimeout(safety); reveal(); } };
-            frameDoc.fonts.ready.then(onReady).catch(onReady);
-          } else {
-            setTimeout(reveal, 160);
-          }
-        }, { once: true });
-
-        iframe.srcdoc = srcdoc;
-      } catch (e) {
-        if (token === clickToken) {
-          collapseAndRemove(panel, link);
-          if (openPanel === panel) { openPanel = null; openLink = null; }
-          window.location.href = url.href;
-        }
-      } finally {
-        if (token === clickToken) parsing = false;
-      }
+          }).observe(page.body);
+        });
+      });
     }
 
-    function closeOpen() {
-      if (!openPanel) return;
-      clickToken += 1;
-      parsing = false;
-      collapseAndRemove(openPanel, openLink);
-      openPanel = null;
-      openLink = null;
-    }
-
-    // ----- Event wiring -----
-
-    // Link click: open / switch / toggle
-    document.addEventListener('click', event => {
-      const anchor = event.target?.closest?.('a');
-      if (!anchor || !isYoishigureDetailLink(anchor)) return;
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      if (!canOpenEmbedInViewport()) return;
-      if (parsing) { event.preventDefault(); return; }
-
-      event.preventDefault();
-
-      if (openLink === anchor) {
-        closeOpen();
-      } else {
-        openOrSwitch(anchor);
-      }
-    });
-
-    // Pointerdown preload (warm fetch cache before click resolves)
-    document.addEventListener('pointerdown', event => {
-      if (event.button !== 0) return;
-      const anchor = event.target?.closest?.('a');
-      if (!anchor || !isYoishigureDetailLink(anchor)) return;
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      if (!canOpenEmbedInViewport()) return;
-      try {
-        const url = new URL(anchor.href, window.location.href);
-        fetchSongContent(url.pathname, { priority: 'low' });
-      } catch (e) {}
-    }, true);
-
-    // Outside-click closes (runs after the link handler; defaultPrevented guard
-    // skips clicks the link handler already acted on)
-    document.addEventListener('click', event => {
-      if (!openPanel) return;
-      if (event.defaultPrevented) return;
-      if (openPanel.contains(event.target)) return;
-      closeOpen();
-    });
-
-    // Resize while open: re-fit iframe height
-    window.addEventListener('resize', () => {
-      if (!openPanel) return;
-      const iframe = openPanel.querySelector('.yoi-inline-panel__frame');
-      if (!iframe) return;
-      fitFrameHeightToContent(openPanel, iframe);
-      // If the user dragged the viewport below the threshold while a panel is
-      // open, close it cleanly — clicks below threshold then navigate normally.
-      if (!canOpenEmbedInViewport()) closeOpen();
+    document.addEventListener('click', function (event) {
+      var link = event.target.closest(LYRIC_LINK);
+      var plain = !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
+      if (link && plain && wide.matches) event.preventDefault();
+      if (open && open.link === link) link = null;
+      if (open) close();
+      if (link && plain && wide.matches) show(link);
     });
   })();
 </script>

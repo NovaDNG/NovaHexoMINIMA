@@ -147,7 +147,7 @@ test('processHtml: gallery paragraph gets gallery classes', () => {
 test('processHtml: gallery labels follow their own photo', () => {
   const input = '<p><img src="a.avif" alt="A _gallery <"><img src="b.avif" alt="B _gallery >"></p>';
   const result = processHtml(input, { 'a.avif': 'EA', 'b.avif': 'EB' });
-  assert.ok(result.includes('alt="A" data-gallery="" data-align="left"><small class="exif exif-gallery-left">EA</small><img src="b.avif"'),
+  assert.ok(result.includes('alt="A" data-gallery="" data-align="left"><small class="exif exif-gallery-left">EA</small><img tabindex="-1" src="b.avif"'),
     'left label sits between the two photos and tokens move to data-*');
   assert.ok(result.includes('alt="B" data-gallery="" data-align="right"><small class="exif exif-gallery-right">EB</small></p>'),
     'right label follows the second photo and tokens move to data-*');
@@ -156,8 +156,9 @@ test('processHtml: gallery labels follow their own photo', () => {
 test('processHtml: label follows the link around a linked photo', () => {
   const input = '<p><a href="/x"><img src="a.avif" alt="A"></a><img src="b.avif" alt="B"></p>';
   const result = processHtml(input, { 'a.avif': 'EA', 'b.avif': 'EB' });
-  assert.ok(result.includes('</a><small class="exif exif-right">EA</small><img src="b.avif"'),
+  assert.ok(result.includes('</a><small class="exif exif-right">EA</small><img tabindex="-1" src="b.avif"'),
     'label sits outside the link, before the next photo');
+  assert.ok(result.includes('<a href="/x"><img src="a.avif"'), 'a tap on a linked photo follows the link');
 });
 
 test('processHtml: paragraph with text + image is skipped', () => {
@@ -177,7 +178,7 @@ const PAIR_EXIF = { 'a.avif': 'f/2.8<br>ISO 100', 'b.avif': 'f/4<br>ISO 200' };
 test('processPairs: labels outer photos and tags the row', () => {
   const result = processPairs(pairHtml(), PAIR_EXIF);
   assert.ok(result.includes('class="exif-pair"'), 'row gets exif-pair');
-  assert.ok(result.includes('<img src="a.avif" alt="A" style="width: 100%;" /><small class="exif exif-pair-left">f/2.8<br>ISO 100</small></div>'),
+  assert.ok(result.includes('<img tabindex="-1" src="a.avif" alt="A" style="width: 100%;" /><small class="exif exif-pair-left">f/2.8<br>ISO 100</small></div>'),
     'left label sits inside the first photo wrapper');
   assert.ok(result.includes('<small class="exif exif-pair-right">f/4<br>ISO 200</small></div>'), 'right label');
   assert.ok(result.endsWith('</div><br />'), 'trailing markup preserved');
@@ -343,7 +344,7 @@ test('processHtml: auto-promotes linked wide photo and injects EXIF', () => {
 test('processHtml: _noxpan suppresses auto-xpan and strips _noxpan (with and without EXIF)', () => {
   const dims = { 'OMF1.avif': { width: 5700, height: 2105 } };
   const withExif = processHtml('<p><img src="OMF1.avif" alt="_noxpan"></p>', { 'OMF1.avif': 'f/2.8' }, dims);
-  assert.equal(withExif, '<p class="exif-para"><img src="OMF1.avif" alt=""><small class="exif exif-right">f/2.8</small></p>');
+  assert.equal(withExif, '<p class="exif-para"><img tabindex="-1" src="OMF1.avif" alt=""><small class="exif exif-right">f/2.8</small></p>');
 
   const noExif = processHtml('<p><img src="OMF1.avif" alt="OM-2n _noxpan"></p>', {}, dims);
   assert.equal(noExif, '<p><img src="OMF1.avif" alt="OM-2n"></p>');
