@@ -97,6 +97,21 @@ function applyAltTokens(imgTag, stripPageTokens = false) {
   return out;
 }
 
+// `_noshadow` in the alt becomes class="noshadow". Runs before every other pass,
+// so the marker can stand anywhere among _gallery, <, >, _xpan and the rest.
+function applyNoShadow(imgTag) {
+  const altMatch = imgTag.match(/\salt="([^"]*)"/);
+  if (!altMatch || !/\b_noshadow\b/.test(altMatch[1])) return imgTag;
+  const alt = altMatch[1].replace(/\s*\b_noshadow\b\s*/g, ' ').trim();
+  const out = imgTag.replace(altMatch[0], () => ` alt="${alt}"`);
+
+  const classMatch = out.match(/\sclass=(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/);
+  if (!classMatch) return out.replace('<img', '<img class="noshadow"');
+  const names = classMatch[1] ?? classMatch[2] ?? classMatch[3];
+  if (names.split(/\s+/).includes('noshadow')) return out;
+  return out.replace(classMatch[0], () => ` class="${`${names} noshadow`.trim()}"`);
+}
+
 function getAttr(attrs, name) {
   const m = attrs.match(new RegExp(`\\b${name}="([^"]*)"`));
   return m ? m[1] : '';
@@ -250,6 +265,10 @@ function isAutoXpanDims(d) {
 }
 
 function processHtml(html, exifMap, dimsMap = {}) {
+  // The regex handles attribute values containing '>' (e.g. alt="… _gallery >").
+  const imgTagRegex = /<img((?:\s+[\w-]+(?:=(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*\/?>/g;
+  if (html.includes('_noshadow')) html = html.replace(imgTagRegex, applyNoShadow);
+
   html = processPairs(html, exifMap);
   const afterParagraphs = processGalleryRuns(html.replace(/<p([^>]*)>([\s\S]*?)<\/p>/g, (match, pAttrs, content) => {
     if (!content.includes('<img')) return match;
@@ -316,8 +335,7 @@ function processHtml(html, exifMap, dimsMap = {}) {
   }));
 
   // Also strip _gallery / alignment tokens from standalone <img> tags outside image-only <p>s.
-  const standaloneImgRegex = /<img((?:\s+[\w-]+(?:=(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*\/?>/g;
-  return afterParagraphs.replace(standaloneImgRegex, (imgTag) => applyAltTokens(imgTag, false));
+  return afterParagraphs.replace(imgTagRegex, (imgTag) => applyAltTokens(imgTag, false));
 }
 
 module.exports = {
@@ -341,7 +359,7 @@ module.exports = {
 // ── Hexo filter (only loaded when running inside Hexo) ────────────────────
 // Guard lets the file be required in tests without crashing on missing `hexo`.
 // In `hexo server`, ExifTool is skipped for speed while fast header dimension
-// reads and layout markers (_mm, _mt, _xpan, _noxpan, auto-xpan) still run.
+// reads and image markers (_mm, _mt, _xpan, _noxpan, _noshadow, auto-xpan) still run.
 if (typeof hexo !== 'undefined') {
   const path = require('path');
   const fs = require('fs');

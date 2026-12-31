@@ -127,12 +127,17 @@
       animation: none;
     }
 
-    .page-yoishigure .trans > * {
+    /* Not the veil itself: that would turn its blur off */
+    .page-yoishigure .trans > :not(.yoi-nav-veil),
+    .yoi-nav-veil > b,
+    .yoi-nav-veil::after {
       animation: yoiFadeOnly 0.7s;
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .page-yoishigure .trans > * {
+      .page-yoishigure .trans > :not(.yoi-nav-veil),
+      .yoi-nav-veil > b,
+      .yoi-nav-veil::after {
         animation: none;
       }
     }
@@ -149,15 +154,6 @@
       z-index: 24;
       width: 3.5rem;
       max-width: calc(100vw - 0.5rem);
-      background: #EBE6E2DE;
-      box-shadow: 0 6px 12px 8px rgba(0, 123, 187, 0.12);
-      backdrop-filter: blur(8px) saturate(56%);
-    }
-
-    html.darkmode .yoi-float-nav {
-      background: #19191ADE;
-      box-shadow: 0 6px 12px 8px rgba(0, 123, 187, 0.12);
-      backdrop-filter: blur(8px) saturate(67%);
     }
 
     @media (max-width: 549px) {
@@ -273,6 +269,29 @@
       function isManagedDetails(el) {
         return el && el.tagName === 'DETAILS' && !el.closest('.tategaki-content, .hcol-archive-toggle, .yoi-float-nav');
       }
+
+      // Opening one closes another of its group, or a lyric preview, which may
+      // be above it. Browsers should scroll to make up for that, but Safari
+      // mostly does not on these pages: keep the clicked summary where it is
+      // until the 0.2s animations have ended, or the reader scrolls.
+      function holdInPlace(summary) {
+        var top = summary.getBoundingClientRect().top;
+        var end = performance.now() + 300;
+        function release() { end = 0; }
+        window.addEventListener('wheel', release, { once: true, passive: true });
+        window.addEventListener('touchmove', release, { once: true, passive: true });
+        requestAnimationFrame(function hold() {
+          if (performance.now() > end) return;
+          window.scrollBy({ top: summary.getBoundingClientRect().top - top, behavior: 'instant' });
+          requestAnimationFrame(hold);
+        });
+      }
+
+      // In the capture phase: before any other listener closes something
+      document.addEventListener('click', function (event) {
+        var summary = event.target.closest('summary');
+        if (summary && isManagedDetails(summary.parentElement)) holdInPlace(summary);
+      }, true);
 
       document.addEventListener('click', function (event) {
         var target = event.target;

@@ -60,6 +60,11 @@ body.page-yoishigure:not(.page-yoishigure-sub) .trans strong {
     margin-bottom: 2.25rem;
 }
 
+/* Lines break only at the spaces between the links */
+.yoi-links-bar a {
+    white-space: nowrap;
+}
+
 .yoi-subalbum {
     font-family: "garamond-premier-pro", serif;
     font-style: italic;
@@ -126,15 +131,9 @@ body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol,
 
 body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, .text-center), [data-yoi-view] :where(p, details, h3, h4, h5), .hcol-body :where(p, blockquote, ul, ol, .archive-post-entry), .depth-breadcrumb) a:not(.icon):not(.headerlink):hover,
 body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, .text-center), [data-yoi-view] :where(p, details, h3, h4, h5), .hcol-body :where(p, blockquote, ul, ol, .archive-post-entry), .depth-breadcrumb) a:not(.icon):not(.headerlink):focus,
-body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, .text-center), [data-yoi-view] :where(p, details, h3, h4, h5), .hcol-body :where(p, blockquote, ul, ol, .archive-post-entry), .depth-breadcrumb) a:not(.icon):not(.headerlink).yoi-inline-panel-open-link,
-body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, .text-center), [data-yoi-view] :where(p, details, h3, h4, h5), .hcol-body :where(p, blockquote, ul, ol, .archive-post-entry), .depth-breadcrumb) a.yoi-page-search-hit-meta.is-active:not(.icon):not(.headerlink) {
+body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, .text-center), [data-yoi-view] :where(p, details, h3, h4, h5), .hcol-body :where(p, blockquote, ul, ol, .archive-post-entry), .depth-breadcrumb) a:not(.icon):not(.headerlink).yoi-inline-panel-open-link {
     background-position: 0 100%;
     color: #E9E6E2;
-}
-
-body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, .text-center), [data-yoi-view] :where(p, details, h3, h4, h5), .hcol-body :where(p, blockquote, ul, ol, .archive-post-entry), .depth-breadcrumb) a.yoi-page-search-hit-meta:not(.is-active):not(:hover):not(:focus):not(.icon):not(.headerlink) {
-    background-position: 0 0;
-    text-decoration: underline #007bbb 2px;
 }
 
 body.page-yoishigure :is(.trans, .hcol-body) > blockquote {
@@ -145,7 +144,7 @@ body.page-yoishigure li::marker {
     color: #007bbb;
 }
 
-body.page-yoishigure .yoi-float-nav a:not(.icon) { --link-hover-accent: #007bbb; }
+body.page-yoishigure .yoi-float-nav a:not(.icon) { --link-hover-accent: var(--yoi-nav-here); }
 
 /* Sort order: two radios in #yoi-sort-bar, which the labels in the float nav
    switch as well. Both orders are in the page; the unchecked one is hidden, and
@@ -185,7 +184,7 @@ body:not(:has(#yoi-sort-date:checked)) [data-yoi-view="date"] {
     margin: 0;
     font: inherit;
     cursor: pointer;
-    color: #007bbb;
+    color: var(--yoi-nav-here, #007bbb);
     text-decoration: none;
     transition:
         color 0.2s ease-out,
@@ -193,7 +192,7 @@ body:not(:has(#yoi-sort-date:checked)) [data-yoi-view="date"] {
     background-image: linear-gradient(
         to bottom,
         rgba(0, 0, 0, 0) 50%,
-        #007bbb 50%
+        var(--yoi-nav-here, #007bbb) 50%
     );
     background-repeat: no-repeat;
     background-size: 100% calc(200% + 2px);
@@ -215,10 +214,9 @@ body:not(:has(#yoi-sort-date:checked)) [data-yoi-view="date"] {
 }
 
 #yoi-sort-bar label:hover,
-.yoi-nav-sort-bar label:hover,
-html.darkmode .yoi-nav-sort-bar label:hover {
+.yoi-nav-sort-bar label:hover {
     background-position: 0 100%;
-    color: #E9E6E2;
+    color: var(--yoi-nav-on-fill, #E9E6E2);
 }
 
 #yoi-sort-bar :focus-visible + label {
@@ -229,11 +227,7 @@ html.darkmode .yoi-nav-sort-bar label:hover {
 
 body:has(#yoi-sort-date:checked) [for="yoi-sort-date"],
 body:has(#yoi-sort-orig:checked) [for="yoi-sort-orig"] {
-    text-decoration: underline #007bbb 2px;
-}
-
-html.darkmode .yoi-nav-sort-bar label {
-    color: color-mix(in srgb, #007bbb 80%, transparent);
+    text-decoration: underline var(--yoi-nav-here, #007bbb) 2px;
 }
 
 /* Lyric subpages — blue link accent in tategaki content.
@@ -287,47 +281,51 @@ html.embed .tategaki-scroll {
     padding-bottom: var(--space-rail);
 }
 
-/* Search hit highlights on the index page (Custom Highlight API + legacy <mark> fallback) */
+/* While the search filters the page (yoishigure_float_nav.ejs) */
 ::highlight(yoi-search-match) {
     background-color: color-mix(in srgb, #007bbb 24%, #fff 76%);
     color: inherit;
 }
 
-::highlight(yoi-search-current) {
-    background-color: #007bbb;
-    color: #e9e6e2;
-}
-
-html.darkmode::highlight(yoi-search-match) {
+html.darkmode ::highlight(yoi-search-match) {
     background-color: color-mix(in srgb, #007bbb 38%, #19191a 62%);
 }
 
-html.darkmode::highlight(yoi-search-current) {
-    background-color: #007bbb;
-    color: #e9e6e2;
+/* A closed <details> with matches shows them */
+body.page-yoishigure .yoi-filtering details:not(.yoi-float-nav *)::details-content {
+    content-visibility: visible;
+    block-size: auto;
+    margin-block: 1em 0;
 }
 
-body.page-yoishigure mark.yoi-page-search-hit {
-    background: color-mix(in srgb, #007bbb 24%, #fff 76%);
-    color: inherit;
-    border-radius: 2px;
-    padding: 0 0.08em;
+/* The page scrolls to its new place in the same step, so nothing may still be growing */
+body.page-yoishigure .yoi-instant details::details-content {
+    transition: none;
 }
 
-body.page-yoishigure mark.yoi-page-search-hit.is-active {
-    background: #007bbb;
-    color: #e9e6e2;
+.yoi-filtering details:not(.yoi-float-nav *) > summary {
+    list-style: none;
+    pointer-events: none;
 }
 
-html.darkmode body.page-yoishigure mark.yoi-page-search-hit {
-    background: color-mix(in srgb, #007bbb 38%, #19191a 62%);
+/* Still filtering with the nav or its search panel closed */
+.yoi-filtering :is(.yoi-float-nav__rail-label, #yoi-nav-search > summary) {
+    color: var(--yoi-nav-here);
 }
 
-html.darkmode body.page-yoishigure mark.yoi-page-search-hit.is-active {
-    background: #007bbb;
-    color: #e9e6e2;
+/* The timelines of the hidden headings stand still, and so would the entries */
+.yoi-filtering :is(.yoi-float-nav__group-title, .yoi-float-nav__h4) {
+    animation: none;
 }
 
+.yoi-filtering .yoi-float-nav__here {
+    display: none;
+}
+
+/* A short page sits in the middle of the window; the matches always start at the top */
+body.page-yoishigure .container:has(.yoi-filtering) {
+    margin-block: 0 auto;
+}
 
 /* Sorted-by-date view reuses archive-year-group structure.
    Negative margin pulls each group left by exactly (label width + gap) so
@@ -390,55 +388,101 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
     }
 }
 
-/* Desktop: right-side collapsed rail expands leftward. It is a popover for the
-   open state only (button, outside click, Escape); `display: grid` keeps it on
-   screen when closed. */
+/* Desktop: right-side collapsed rail expands leftward. The open state is that of
+   <details id="yoi-nav-list">, whose panel is the list on phones too. Not a
+   popover: that would be on top of everything, and pictures cover the nav here,
+   as they cover the nav rail on the other pages.
+   The nav is mixed with the page by difference, as one group. So every colour in
+   it is the page's minus the one that is meant to show, e.g. #eae6e2 - #007bbb. */
 .yoi-float-nav {
-    --yoi-nav-rail-width: 56px;
+    --yoi-nav-rail-width: 3.5rem;
     --yoi-nav-open-width: min(20rem, calc(100vw - 0.75rem));
-    --yoi-nav-ink: rgba(17, 17, 17, 0.56);
-    --yoi-nav-here: rgba(0, 123, 187, 0.96);
+    --yoi-nav-ink: rgb(122 119 117);
+    --yoi-nav-strong: rgb(158 154 147);
+    --yoi-nav-here: rgb(234 107 39);
+    --yoi-nav-on-fill: #000;
     position: fixed;
     inset: var(--space-rail) 0 auto auto;
-    height: auto;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    color: inherit;
     z-index: 24;
     width: var(--yoi-nav-rail-width);
     max-width: calc(100vw - 0.5rem);
     max-height: calc(100vh - var(--space-3xl));
     max-height: calc(100dvh - var(--space-3xl));
-    overflow: hidden;
-    border-radius: 8px 0 0 8px;
-    background: #EBE6E2DE;
-    box-shadow: 0 6px 12px 8px rgba(0, 123, 187, 0.12);
-    backdrop-filter: blur(8px) saturate(56%);
+    color: var(--yoi-nav-ink);
+    mix-blend-mode: difference;
     line-height: 1.35;
-    opacity: 1;
     display: grid;
     grid-template-columns: var(--yoi-nav-rail-width) minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
-    transition:
-        width 0.2s ease-in,
-        max-height 0.2s ease-in,
-        opacity 0.2s ease-in,
-        box-shadow 0.2s ease-in;
+    pointer-events: none;
+    anchor-name: --yoi-nav;
+    transition: width 0.2s ease-in;
 }
 
-.yoi-float-nav:popover-open {
-    width: var(--yoi-nav-open-width);
-    max-height: calc(100vh - var(--space-3xl));
-    max-height: calc(100dvh - var(--space-3xl));
+html.darkmode .yoi-float-nav {
+    --yoi-nav-ink: rgb(121 122 125);
+    --yoi-nav-strong: rgb(176 179 182);
+    --yoi-nav-here: rgb(32 121 168);
+    --yoi-nav-on-fill: #fff;
 }
 
 @media (min-width: 550px) {
-    .yoi-float-nav:not(:popover-open) {
-        max-height: 10.5em;
-        border-radius: 8px 0 0 8px;
-        box-shadow: 2px 3px 4px 4px rgba(0, 123, 187, 0.16);
+    .yoi-float-nav:has(#yoi-nav-list[open]) {
+        width: var(--yoi-nav-open-width);
     }
+
+    /* The paragraph is wider than the picture: only the latter takes clicks */
+    .trans > p:has(> img) {
+        position: relative;
+        z-index: 25;
+        pointer-events: none;
+    }
+
+    .trans > p:has(> img) > * {
+        pointer-events: auto;
+    }
+}
+
+/* Progressive blur behind the nav, as on the KosakuHonoka page and the main
+   site's .edge-veil (custom.css): layers that each start further out and blur
+   more. Next to the nav, as it would be mixed by difference inside it.
+   This strip is short, so a sudden step in the blur shows as a band. Hence five
+   layers that overlap by half, and the page colour on top of them all: below,
+   the last blur would smear it back over the edge that it starts from. */
+.yoi-nav-veil {
+    --veil-color: #eae6e2;
+    --veil-fade: 3.5rem;
+    --to-edge: to right;
+    position: fixed;
+    position-anchor: --yoi-nav;
+    position-visibility: always; /* on iPhones the nav's box itself is hidden, see below */
+    inset: 0 0 0 anchor(left);
+    z-index: 23;
+    pointer-events: none;
+}
+
+html.darkmode .yoi-nav-veil {
+    --veil-color: rgb(25, 25, 26);
+}
+
+.yoi-nav-veil > b {
+    position: absolute;
+    inset: 0;
+    backdrop-filter: blur(var(--blur));
+    mask-image: linear-gradient(var(--to-edge), transparent calc(var(--from) * var(--veil-fade)), black calc((var(--from) + 0.5) * var(--veil-fade)));
+}
+
+.yoi-nav-veil > b:nth-child(1) { --blur: 1px; --from: 0; }
+.yoi-nav-veil > b:nth-child(2) { --blur: 2px; --from: 0.125; }
+.yoi-nav-veil > b:nth-child(3) { --blur: 4px; --from: 0.25; }
+.yoi-nav-veil > b:nth-child(4) { --blur: 8px; --from: 0.375; }
+.yoi-nav-veil > b:nth-child(5) { --blur: 16px; --from: 0.5; }
+
+.yoi-nav-veil::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(var(--to-edge), transparent, color-mix(in srgb, var(--veil-color) 33%, transparent) var(--veil-fade));
 }
 
 .yoi-float-nav__bar {
@@ -450,62 +494,94 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
     justify-content: flex-start;
     gap: 1.25rem;
     padding: 1.25rem 0.625rem 0 0.625rem;
+    pointer-events: auto;
 }
 
-.yoi-float-nav__title {
+/* The two <details> are empty: they only hold the open state of the panels
+   beside or above them, on phones one at a time through their shared name */
+.yoi-float-nav__toggle {
     margin: 0;
-    opacity: 0.72;
     font-family: "Redaction-Bold", garamond-premier-pro, Charter, MetroSungPlus-TC, "HYXuanSong", "FZYouSongJ GBK", toppan-bunkyu-midashi-min-st, ten-mincho, "Ten Mincho Text", "Source Han Serif", "Noto Serif TC", -apple-system, BlinkMacSystemFont, serif;
     font-weight: 800;
     font-size: 1.15rem;
     line-height: 1.35;
 }
 
-.yoi-float-nav__mobile-toggle {
+.yoi-float-nav__toggle::details-content {
     display: none;
-    margin: 0;
-    font-family: "Redaction-Bold", garamond-premier-pro, Charter, MetroSungPlus-TC, "HYXuanSong", "FZYouSongJ GBK", toppan-bunkyu-midashi-min-st, ten-mincho, "Ten Mincho Text", "Source Han Serif", "Noto Serif TC", -apple-system, BlinkMacSystemFont, serif;
-    font-weight: 800;
-    font-size: 1.15rem;
-    line-height: 1.35;
 }
 
-.yoi-float-nav__desktop-toggle {
+.yoi-float-nav__toggle > summary {
+    display: flex;
+    align-items: center;
+    width: auto;
+    margin: 0;
+    list-style: none;
     cursor: pointer;
     user-select: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-inline-size: 24px;
-    min-block-size: 24px;
-    height: auto;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    writing-mode: vertical-rl;
-    text-orientation: upright;
-    font: inherit;
-    letter-spacing: normal;
-    text-transform: none;
-    line-height: inherit;
     transition: color 0.2s ease-in;
 }
 
-@media (pointer: coarse) {
-    .yoi-float-nav__desktop-toggle {
+/* The section being read, while the list is closed. All names lie on top of each
+   other: the old one fades out, the new one floats in 0.1s before that ends. */
+.yoi-float-nav__here {
+    display: grid;
+    font-size: 1rem;
+    color: var(--yoi-nav-here);
+}
+
+.yoi-float-nav__here > span {
+    grid-area: 1 / 1;
+    white-space: nowrap;
+    opacity: 0;
+    translate: 0 0.5rem;
+    transition: opacity 0.23s ease-in, translate 0s 0.23s;
+}
+
+.yoi-float-nav__here > .is-here {
+    opacity: 1;
+    translate: none;
+    transition: opacity 0.23s 0.13s ease-out, translate 0.23s 0.13s ease-out;
+}
+
+@media (min-width: 550px) {
+    .yoi-float-nav__bar-label,
+    #yoi-nav-search,
+    .yoi-float-nav:has(#yoi-nav-list[open]) .yoi-float-nav__here {
+        display: none;
+    }
+
+    /* No Latin font with a space first: vertical text is centred on the metrics
+       of the first font that has one, and Redaction puts the characters 0.06em
+       right of the centre. A line height of 1.35 rounds them another pixel to
+       the right. */
+    #yoi-nav-list > summary {
+        gap: 1.25rem;
+        writing-mode: vertical-rl;
+        font-family: "Redaction-Bold Vertical", MetroSungPlus-TC, "HYXuanSong", "FZYouSongJ GBK", toppan-bunkyu-midashi-min-st, ten-mincho, "Ten Mincho Text", "Source Han Serif", "Noto Serif TC", -apple-system, BlinkMacSystemFont, serif;
+        line-height: 1.5;
+    }
+
+    /* At this height both sizes round to the same centre line */
+    .yoi-float-nav__here {
+        line-height: 1.53;
+    }
+
+    #yoi-nav-list[open] > summary {
+        color: var(--yoi-nav-here);
+    }
+}
+
+@media (min-width: 550px) and (pointer: coarse) {
+    #yoi-nav-list > summary {
         min-inline-size: 44px;
         min-block-size: 44px;
     }
 }
 
-.yoi-float-nav:popover-open .yoi-float-nav__desktop-toggle {
-    color: #007bbb;
-}
-
 .yoi-float-nav__search {
     display: block;
+    position: relative;
     grid-column: 2;
     grid-row: 1;
     margin: var(--space-md-tight) var(--space-md-tight) var(--space-sm) 0.625rem;
@@ -527,64 +603,44 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
     font-size: 0.975rem;
     line-height: 1.25;
     border-radius: 4px;
-    border: 0;
-    color: inherit;
+    background: none;
+    color: var(--yoi-nav-strong);
     -webkit-appearance: none;
     appearance: none;
 }
 
-.yoi-float-nav__search-input:focus {
-    border-color: #007bbb;
-}
-
-.yoi-float-nav__search-meta {
-    margin-top: var(--space-2xs);
-    display: flex;
-    align-items: center;
-    gap: var(--space-2xs);
-}
-
+/* Inside the field, left of its clear button */
 .yoi-float-nav__search-count {
-    margin-right: auto;
+    position: absolute;
+    top: 0;
+    right: 1.875rem;
+    line-height: 2.0625rem;
+    pointer-events: none;
     font-family: "Berkeley Mono", "HYQiHei-50S", FZYouHei_GBK, "IBM Plex Sans SC", "Source Han Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 0.8125rem;
     opacity: 0.87;
 }
 
-.yoi-float-nav__search-btn {
-    position: relative;
-    margin: 0;
-    min-width: 1.625rem;
-    min-inline-size: 24px;
-    min-block-size: 24px;
-    height: 1.5625rem;
-    padding: 0 var(--space-2xs);
-    border: 0;
-    border-radius: 4px;
-    background: transparent;
-    line-height: 1;
-    font-size: 0.84375rem;
+/* The browser's own is blue, which difference would turn orange */
+.yoi-float-nav__search-input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 0.75em;
+    height: 0.75em;
+    margin-left: 4rem;
+    background: currentColor;
+    clip-path: polygon(0 12%, 12% 0, 50% 38%, 88% 0, 100% 12%, 62% 50%, 100% 88%, 88% 100%, 50% 62%, 12% 100%, 0 88%, 38% 50%);
     cursor: pointer;
 }
 
-@media (pointer: coarse) {
-    .yoi-float-nav__search-btn {
-        min-inline-size: 44px;
-        min-block-size: 44px;
-    }
-}
-
-.yoi-float-nav__search-btn:disabled {
-    cursor: default;
-    opacity: 0.33;
-}
-
+/* ✶ and ❂ from the font of the labels: in the same em box, they are centred on
+   the characters next to or below them. Another font puts them elsewhere. */
 .yoi-float-nav__theme {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    line-height: 1.25;
-    font-size: 1.44rem;
+    font-family: "Redaction-Bold", MetroSungPlus-TC, serif;
+    font-size: 1.25rem;
 }
 
 .yoi-float-nav__theme-btn {
@@ -611,8 +667,7 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
 }
 
 /* Touch: 44px tap target via an invisible ::after. Growing the button box
-   instead pushed 快速導覽 20px down, past the collapsed rail's 10.5em
-   max-height, clipping its bottom padding. */
+   instead would push 快速導覽 20px down. */
 @media (pointer: coarse) {
     .yoi-float-nav__theme-btn::after {
         content: "";
@@ -655,8 +710,8 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
 }
 
 @media (min-width: 550px) {
-    .yoi-float-nav:popover-open .yoi-float-nav__search,
-    .yoi-float-nav:popover-open .yoi-float-nav__list {
+    .yoi-float-nav:has(#yoi-nav-list[open]) .yoi-float-nav__search,
+    .yoi-float-nav:has(#yoi-nav-list[open]) .yoi-float-nav__list {
         opacity: 1;
         visibility: visible;
         transform: translateX(0);
@@ -666,7 +721,6 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
 
 .yoi-float-nav__h {
     margin: 0;
-    color: var(--yoi-nav-ink);
 }
 
 .yoi-float-nav__group-title,
@@ -720,15 +774,17 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
     scroll-target-group: auto;
 }
 
-.yoi-float-nav__h + .yoi-float-nav__h3,
-.yoi-float-nav__items > li + li,
-.yoi-float-nav__list > ul > li + li {
-    margin-top: var(--space-sm);
+/* Between groups 24px, below the group's own lines 12px, between its entries 8px */
+.yoi-float-nav__items > li + li {
+    margin-top: var(--space-lg);
 }
 
-.yoi-float-nav__h4 {
-    margin-left: var(--space-xs);
-    margin-top: var(--space-3xs);
+.yoi-float-nav__list .yoi-float-nav__sublist {
+    margin-top: var(--space-2xs);
+}
+
+.yoi-float-nav__list .yoi-float-nav__h4 {
+    margin: var(--space-sm) 0 0 var(--space-md);
 }
 
 .yoi-float-nav__h a {
@@ -765,28 +821,10 @@ body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink):focus {
     }
 }
 
-.yoi-float-nav__h a:hover,
-.yoi-float-nav__h a:focus {
+.yoi-float-nav .yoi-float-nav__h a.color-link:hover,
+.yoi-float-nav .yoi-float-nav__h a.color-link:focus {
     background-position: 0 100%;
-    color: #E9E6E2;
-}
-
-/* Dark mode overrides for float nav */
-html.darkmode .yoi-float-nav {
-    --yoi-nav-ink: color-mix(in srgb, rgb(151, 154, 156) 56%, transparent);
-    --yoi-nav-here: color-mix(in srgb, rgb(0, 123, 187) 72%, transparent);
-    background: #19191ADE;
-    box-shadow: 0 6px 12px 8px rgba(0, 123, 187, 0.12);
-    backdrop-filter: blur(8px) saturate(67%);
-}
-
-html.darkmode .yoi-float-nav__bar {
-    border-right-color: color-mix(in srgb, rgb(151, 154, 156) 28%, transparent);
-}
-
-html.darkmode .yoi-float-nav__search-input {
-    background: color-mix(in srgb, #19191a 76%, transparent);
-    border-color: color-mix(in srgb, rgb(151, 154, 156) 28%, transparent);
+    color: var(--yoi-nav-on-fill);
 }
 
 /* Mobile: nav collapses into a bottom sheet with a persistent bar strip */
@@ -795,20 +833,35 @@ html.darkmode .yoi-float-nav__search-input {
         scroll-padding-bottom: max(3.5rem, calc(2.75rem + env(safe-area-inset-bottom)));
     }
 
+    /* Choosing an entry: the page jumps there behind the list, before it closes */
+    html:has(#yoi-nav-list[open]) {
+        scroll-behavior: auto;
+    }
+
     /* Repositioned as a full-width bottom sheet anchored to the screen edge */
-    .yoi-float-nav,
-    .yoi-float-nav:popover-open {
+    .yoi-float-nav {
         inset: auto auto 0 0;
         width: 100%;
         max-width: 100%;
         max-height: unset;
         box-sizing: border-box;
-        border-radius: 8px 8px 0 0;
-        overflow: hidden;
         display: flex;
         flex-direction: column;
         line-height: 1;
         transition: none;
+    }
+
+    /* Starts above the nav, so that its first line is on the full blur, or above the
+       entries of the open list, with which it scrolls. So it is long enough to
+       cover the screen below them wherever they are. */
+    .yoi-nav-veil {
+        --veil-fade: 2.75rem;
+        --to-edge: to bottom;
+        inset: calc(anchor(top) - 1.5rem) 0 -100lvh;
+    }
+
+    .yoi-float-nav:has(#yoi-nav-list[open]) + .yoi-nav-veil {
+        position-anchor: --yoi-items;
     }
 
     /* Bar strip: always visible, pinned to the bottom of the flex column */
@@ -817,11 +870,9 @@ html.darkmode .yoi-float-nav__search-input {
         display: flex;
         flex-direction: row;
         align-items: center;
-        justify-content: flex-end;
         gap: 0.25rem;
-        padding: 0 0.75rem;
-        padding-bottom: max(0px, env(safe-area-inset-bottom));
-        min-height: 2.75rem;
+        padding: 0 0.375rem;
+        padding-bottom: env(safe-area-inset-bottom);
         height: calc(2.75rem + env(safe-area-inset-bottom));
         box-sizing: border-box;
         flex-shrink: 0;
@@ -829,120 +880,191 @@ html.darkmode .yoi-float-nav__search-input {
         border-right: 0;
     }
 
-    .yoi-float-nav__desktop-toggle {
+    .yoi-float-nav__rail-label {
         display: none;
     }
 
-    /* The two <details> are empty: they only hold the open state of the panels
-       below, one at a time through their shared name */
-    .yoi-float-nav__mobile-toggle {
+    .yoi-float-nav__theme {
+        order: 1;
+        padding-inline: 0.75rem;
+    }
+
+    #yoi-nav-list {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .yoi-float-nav__toggle > summary {
+        gap: 0.75rem;
+        height: 2.75rem;
+        padding: 0 0.5rem;
+        white-space: nowrap;
+        letter-spacing: 1px;
+    }
+
+    /* The name of the group, nothing while the list is open, 目錄 while filtering */
+    #yoi-nav-list > summary {
+        display: grid;
+        justify-content: start;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    #yoi-nav-list > summary > * {
+        grid-area: 1 / 1;
+    }
+
+    .yoi-float-nav__here {
+        font-size: inherit;
+        letter-spacing: 0;
+        transform-origin: left;
+    }
+
+    .yoi-float-nav__bar-label {
+        display: none;
+    }
+
+    .yoi-filtering #yoi-nav-list:not([open]) .yoi-float-nav__bar-label {
         display: block;
     }
 
-    .yoi-float-nav__mobile-toggle::details-content {
-        display: none;
-    }
-
-    /* Exactly the bar's height, so the bar's overflow: hidden never clips it */
-    .yoi-float-nav__theme {
-        font-size: 1.5rem;
-        padding-block: 0;
-        padding-inline: 1em;
-        block-size: 2.75rem;
-    }
-
-    .yoi-float-nav__mobile-toggle > summary {
-        list-style: none;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-        margin: 0;
-        padding: 0 0.5rem;
-        min-inline-size: 24px;
-        min-block-size: 24px;
-        height: 2.75rem;
-        border: 0;
-        border-radius: 4px;
-        background: transparent;
-        cursor: pointer;
-        letter-spacing: 1px;
-        transition: color 0.2s ease-in;
-    }
-
-    @media (pointer: coarse) {
-        .yoi-float-nav__mobile-toggle > summary {
-            min-inline-size: 44px;
-            min-block-size: 44px;
-        }
-    }
-
-    /* Active state for open panel toggles */
-    .yoi-float-nav__mobile-toggle[open] > summary {
-        color: #007bbb;
-    }
-
-    /* Panels: collapsed by default, animate open above the bar */
-    .yoi-float-nav__search,
-    .yoi-float-nav__list {
-        order: 1;
-        grid-column: auto;
-        grid-row: auto;
-        max-height: 0;
-        overflow: hidden;
-        opacity: 0;
+    #yoi-nav-list[open] .yoi-float-nav__here {
         visibility: hidden;
-        transform: none;
-        pointer-events: none;
-        padding: 0 0.875rem;
+    }
+
+    /* After a jump from the list the name that comes down is the new one at once */
+    #yoi-nav-list[open] .yoi-float-nav__here > span {
+        transition: none;
+    }
+
+    #yoi-nav-search[open] > summary {
+        color: var(--yoi-nav-here);
+    }
+
+    .yoi-float-nav__search {
+        order: 1;
+        flex: none;
+        box-sizing: border-box;
+        height: 0;
         margin: 0;
-        transition:
-            max-height 0.3s ease,
-            opacity 0.2s ease;
+        padding: 0 0.875rem;
+        overflow: hidden;
+        transform: none;
+        transition: 0.3s ease;
+        transition-property: height, padding, opacity, visibility;
     }
 
-    .yoi-float-nav__list {
-        order: 2;
-        scroll-padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
-    }
-
-    .yoi-float-nav:has(#yoi-nav-list[open]) .yoi-float-nav__list,
     .yoi-float-nav:has(#yoi-nav-search[open]) .yoi-float-nav__search {
-        max-height: 60vh;
-        max-height: 60dvh;
-        overflow-y: auto;
+        height: 3.5625rem;
+        padding-block: 0.75rem;
         opacity: 1;
         visibility: visible;
         pointer-events: auto;
-        padding: 0.75rem 0.875rem;
-        transition:
-            max-height 0.3s ease,
-            opacity 0.2s ease;
+        transition-property: height, padding, opacity; /* visible at once, to take the focus */
     }
 
-    @supports (interpolate-size: allow-keywords) {
-        .yoi-float-nav__search,
-        .yoi-float-nav__list {
-            interpolate-size: allow-keywords;
-            max-height: none;
-            block-size: 0;
-            transition:
-                block-size 0.3s ease,
-                padding-block 0.3s ease,
-                opacity 0.2s ease,
-                visibility 0.3s ease;
-            transition-behavior: allow-discrete;
+    /* Inside the padding of the open panel */
+    .yoi-float-nav__search-count {
+        top: 0.75rem;
+        right: 2.75rem;
+    }
+
+    /* The open list takes the whole screen. Its upper third at least is empty, so it
+       opens two thirds high, and scrolls up until it fills it. The two buttons at
+       the right of the bar stay on top. */
+    .yoi-float-nav__list {
+        position: absolute;
+        inset: auto 0 0;
+        height: 100dvh;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        padding: 0 0.875rem calc(var(--space-lg) + env(safe-area-inset-bottom));
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+        -webkit-tap-highlight-color: transparent;
+        mask-image: linear-gradient(to top, transparent, black var(--space-lg));
+        opacity: 1;
+        transform: none;
+        transition: visibility 0.17s;
+    }
+
+    .yoi-float-nav__list::before {
+        content: "";
+        flex: 1 0 33.33dvh;
+    }
+
+    #yoi-nav-search,
+    .yoi-float-nav__theme {
+        position: relative;
+        z-index: 1;
+    }
+
+    .yoi-float-nav__items {
+        flex: none;
+        padding-top: 0.75rem;
+        anchor-name: --yoi-items;
+    }
+
+    /* Until the entries are there, a second tap goes to the bar and closes the list */
+    .yoi-float-nav:has(#yoi-nav-list[open]) .yoi-float-nav__list {
+        visibility: visible;
+        pointer-events: auto;
+        transition: pointer-events 0s 0.33s allow-discrete;
+    }
+
+    /* The entries fade out before the blur leaves, and float in once it is there */
+    .yoi-float-nav .yoi-float-nav__list :is(a, .yoi-nav-sort-bar) {
+        opacity: 0;
+        translate: 0 1.25rem;
+        transition:
+            color 0.2s ease-in,
+            background-position 0.2s ease-in,
+            opacity 0.17s ease-out,
+            translate 0s 0.17s;
+    }
+
+    .yoi-float-nav:has(#yoi-nav-list[open]) .yoi-float-nav__list :is(a, .yoi-nav-sort-bar) {
+        opacity: 1;
+        translate: none;
+        transition:
+            color 0.2s ease-in,
+            background-position 0.2s ease-in,
+            opacity 0.23s 0.1s ease-out,
+            translate 0.23s 0.1s ease-out;
+    }
+
+    .yoi-float-nav:has(#yoi-nav-list[open]) .yoi-float-nav__list .yoi-nav-sort-bar {
+        opacity: 0.87;
+    }
+}
+
+/* iPhone: the blur continues behind the address bar. Same three measures as
+   section 9 of kosakuhonoka.css: Safari clips fixed boxes to the visible area
+   unless their parent is a layer of its own (will-change; it then needs an
+   opaque background for the blur to work on), and it paints the bar solid if a
+   visible fixed box touches the edge, so only the contents are visible.
+   A box counts as visible as long as it paints any visible content itself, so
+   everything shown in it needs a layer of its own: hence the position. */
+@supports (-webkit-touch-callout: none) {
+    @media (max-width: 549px) {
+        html:has(.yoi-float-nav) body {
+            will-change: opacity;
+            background: inherit;
         }
 
-        .yoi-float-nav:has(#yoi-nav-list[open]) .yoi-float-nav__list {
-            max-height: 60vh;
-            max-height: 60dvh;
-            block-size: auto;
+        .yoi-float-nav,
+        .yoi-nav-veil {
+            visibility: hidden;
         }
 
-        .yoi-float-nav:has(#yoi-nav-search[open]) .yoi-float-nav__search {
-            max-height: none;
-            block-size: auto;
+        .yoi-float-nav__bar > *,
+        .yoi-nav-veil > b,
+        .yoi-nav-veil::after {
+            visibility: visible;
+        }
+
+        .yoi-float-nav__bar > * {
+            position: relative;
         }
     }
 }
@@ -951,14 +1073,13 @@ html.darkmode .yoi-float-nav__search-input {
     body.page-yoishigure :is(.trans > :where(p, details, h3, h4, blockquote, ul, ol, table, .text-center), [data-yoi-view] :where(p, details, h3, h4, h5), .hcol-body :where(p, blockquote, ul, ol, .archive-post-entry), .depth-breadcrumb) a:not(.icon):not(.headerlink),
     #yoi-sort-bar label,
     .yoi-nav-sort-bar label,
-    body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink),
-    .yoi-float-nav,
-    .yoi-float-nav__desktop-toggle,
-    .yoi-float-nav__search,
-    .yoi-float-nav__list,
-    .yoi-float-nav__h a,
-    .yoi-float-nav__mobile-toggle > summary {
+    body.page-yoishigure .archive-post-list p a:not(.icon):not(.headerlink) {
         transition: none;
+    }
+
+    .yoi-float-nav,
+    .yoi-float-nav * {
+        transition: none !important;
     }
 }
 

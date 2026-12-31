@@ -230,10 +230,10 @@ body {
         "Helvetica Neue",
         sans-serif;
     font-variant-numeric: oldstyle-nums;
-    font-feature-settings: "liga", "clig";
+    font-feature-settings: "liga", "calt", "dlig", "case";
     color: #4c4c4f;
 }
-body:lang(ja) {font-family: ten-mincho-antique, "Hiragino Serif", "Ten Mincho Text","Source Han Sans", "Noto Sans CJK TC", sans-serif; }
+body:lang(ja) {font-family: ten-mincho-antique, "Hiragino Serif", "Ten Mincho Text","Source Han Sans", "Noto Sans CJK TC", sans-serif; font-feature-settings: "liga", "calt", "case", "palt";}
 
 /* Typography
 –––––––––––––––––––––––––––––––––––––––––––––––––– */
@@ -263,6 +263,8 @@ h6 {
     font-weight: 800;
     font-feature-settings: 
         "liga",
+        "calt",
+        "dlig",
         "case",
         "swsh" 2;
     font-variant-numeric: oldstyle-nums;

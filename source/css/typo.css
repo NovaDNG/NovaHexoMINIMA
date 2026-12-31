@@ -21,6 +21,8 @@
     font-size: 0.975rem;
     font-feature-settings: 
         "liga",
+        "calt",
+        "palt",
         "dlig",
         "case",
         "swsh" 2;
@@ -46,6 +48,7 @@ blockquote {
         "liga",
         "dlig",
         "case",
+        "palt",
         "swsh" 2;
     font-variant-numeric: oldstyle-nums;
     background-color: rgba(148, 148, 149, 0.08);

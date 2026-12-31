@@ -131,6 +131,19 @@ html.darkmode body {
     outline-offset: 2px;
 }
 
+/* Text fields: an underline that darkens in use, no ring */
+input:is([type="text"], [type="search"]),
+textarea {
+    border: 0;
+    border-bottom: 2px solid color-mix(in srgb, var(--field-line, currentColor) 33%, transparent);
+}
+
+input:is([type="text"], [type="search"]):focus,
+textarea:focus {
+    outline: none;
+    border-bottom-color: color-mix(in srgb, var(--field-line, currentColor) 87%, transparent);
+}
+
 /* <main tabindex="-1"> is only the skip link's landing spot, not a control.
    A click anywhere in the content focuses it, and Chrome turns that into
    :focus-visible on the next keypress, outlining the whole column. */
@@ -423,7 +436,7 @@ h2.all-posts-heading {
    0.168em into its advance (❂ only 0.04em), so it read ~3px right of the
    text column. Shift it to ❂'s bearing; the vertical rail centres it
    instead (reset there). Remeasure if theme.switch_dark changes. */
-.theme-toggle[data-theme-role="dark"] > span {
+.mode .theme-toggle[data-theme-role="dark"] > span {
     translate: -0.128em 0;
 }
 
@@ -622,6 +635,7 @@ img[style*="--img-w"] {
     width: min(calc(var(--img-w) * 1px), 100%, calc(100dvh * var(--img-w) / var(--img-h)));
 }
 
+/* In Markdown, _noshadow in the alt adds this class (scripts/exif-injector.js) */
 img.noshadow {
     box-shadow: none;
     -webkit-box-shadow: none;

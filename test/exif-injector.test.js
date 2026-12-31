@@ -378,3 +378,53 @@ test('processHtml: extracts tokens from standalone images and preserves internal
     '<p><img src="a.avif" alt="photo" data-gallery=""></p>'
   );
 });
+
+test('processHtml: _noshadow in alt becomes the noshadow class', () => {
+  assert.equal(
+    processHtml('<p><img src="a.avif" alt="Screenshot _noshadow"></p>', {}),
+    '<p><img class="noshadow" src="a.avif" alt="Screenshot"></p>'
+  );
+  // Alone, linked, and next to text.
+  assert.equal(
+    processHtml('<p><a href="/x"><img src="a.avif" alt="_noshadow"></a></p>', {}),
+    '<p><a href="/x"><img class="noshadow" src="a.avif" alt=""></a></p>'
+  );
+  assert.equal(
+    processHtml('<p>Text <img src="a.avif" alt="A _noshadow"> text</p>', {}),
+    '<p>Text <img class="noshadow" src="a.avif" alt="A"> text</p>'
+  );
+  // Part of a longer word: not the token.
+  const other = '<p><img src="a.avif" alt="the_noshadow"></p>';
+  assert.equal(processHtml(other, {}), other);
+});
+
+test('processHtml: _noshadow combines with the other alt markers in any order', () => {
+  const left = '<p><img class="noshadow" src="a.avif" alt="A" data-gallery="" data-align="left"></p>';
+  for (const alt of ['A _gallery &lt; _noshadow', 'A _noshadow _gallery &lt;', 'A _gallery _noshadow &lt;']) {
+    assert.equal(processHtml(`<p><img src="a.avif" alt="${alt}"></p>`, {}), left, alt);
+  }
+  // The EXIF label still takes its side from the alignment.
+  assert.ok(processHtml('<p><img src="a.avif" alt="A _gallery &lt; _noshadow"></p>', { 'a.avif': 'E' })
+    .includes('<small class="exif exif-gallery-left">E</small>'));
+  assert.equal(
+    processHtml('<p><img src="a.avif" alt="A _xpan _noshadow"></p>', {}),
+    '<p data-xpan><img class="noshadow" src="a.avif" alt="A"></p>'
+  );
+  // A wide image aligned to one side must not turn into an automatic xpan.
+  const dims = { 'w.avif': { width: 3000, height: 1000 } };
+  assert.equal(
+    processHtml('<p><img src="w.avif" alt="A &gt; _noshadow"></p>', {}, dims),
+    '<p><img class="noshadow" src="w.avif" alt="A" data-align="right"></p>'
+  );
+});
+
+test('processHtml: _noshadow keeps an existing class and never repeats noshadow', () => {
+  assert.equal(
+    processHtml('<img class="wide" src="a.avif" alt="A _noshadow">', {}),
+    '<img class="wide noshadow" src="a.avif" alt="A">'
+  );
+  assert.equal(
+    processHtml('<img src="a.avif" class=noshadow alt="A _noshadow">', {}),
+    '<img src="a.avif" class=noshadow alt="A">'
+  );
+});

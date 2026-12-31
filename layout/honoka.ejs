@@ -27,6 +27,16 @@ var bare = split_columns(page.content).columns.filter(function (col) {
   /* The browser's lazy-load margin doesn't reach into the horizontal scroller: a lazy image
      there would start loading only once it is on screen */
   col.body = col.body.replace(/<img /g, '<img loading="eager" fetchpriority="low" ');
+  /* Videos stand three to a column; a last one never stands alone: 4 = 2+2, 5 = 3+2, 7 = 3+2+2 */
+  var videos = /<figure class="video">[\s\S]*?<\/figure>/g;
+  var left = (col.body.match(videos) || []).length, room = 0;
+  col.body = col.body.replace(videos, function (figure) {
+    var first = !room;
+    if (first) room = left === 4 ? 2 : Math.min(left, 3);
+    left--;
+    room--;
+    return (first ? '<div class="video-column">' : '') + figure + (room ? '' : '</div>');
+  });
 });
 /* The year columns (二〇二六 …, the last ones) share the last slot: the CSS shows ARCHIVE_LABEL
    there until each year's column arrives. */
