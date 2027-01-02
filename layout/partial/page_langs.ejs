@@ -1,0 +1,13 @@
+<% var versions = page_versions(page); %>
+<% if (versions.length) { %>
+  <nav class="page-langs text-center" aria-label="Language">
+    <% versions.forEach(function (v, i) { %>
+      <% if (i) { %>/<% } %>
+      <% if (v.current) { %>
+        <span class="page-langs__current" aria-current="page"><%= v.label %></span>
+      <% } else { %>
+        <a href="<%- url_for(v.path) %>" hreflang="<%= v.lang %>" lang="<%= v.lang %>" aria-label="<%= v.name %>"><%= v.label %></a>
+      <% } %>
+    <% }); %>
+  </nav>
+<% } %>

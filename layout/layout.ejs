@@ -65,6 +65,9 @@
   <link rel="sitemap" type="application/xml" href="<%= full_url_for(config.sitemap.path) %>" />
   <% } %>
   <link rel="canonical" href="<%= url.replace(/index\.html$/, '').replace(/\.html$/, '') %>">
+  <% page_versions(page).forEach(function (v) { %>
+  <link rel="alternate" hreflang="<%= v.lang %>" href="<%= full_url_for(v.path) %>">
+  <% }); %>
   <meta name="description" content="<%= pageDescription %>">
   <% if (page.noindex) { %>
   <meta name="robots" content="noindex">
