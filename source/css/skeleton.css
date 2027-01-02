@@ -229,8 +229,9 @@ body {
         "Open Sans",
         "Helvetica Neue",
         sans-serif;
-    font-variant-numeric: oldstyle-nums;
-    font-feature-settings: "liga", "calt", "dlig", "case";
+    /* case lifts ⸺ to the middle of the CJK text where Apple's system font draws it.
+       No dlig: Source Han Sans would squeeze 明治 or センチ into one square */
+    font-feature-settings: "liga", "calt", "case";
     color: #4c4c4f;
 }
 body:lang(ja) {font-family: ten-mincho-antique, "Hiragino Serif", "Ten Mincho Text","Source Han Sans", "Noto Sans CJK TC", sans-serif; font-feature-settings: "liga", "calt", "case", "palt";}
@@ -261,13 +262,7 @@ h6 {
         BlinkMacSystemFont,
         serif;
     font-weight: 800;
-    font-feature-settings: 
-        "liga",
-        "calt",
-        "dlig",
-        "case",
-        "swsh" 2;
-    font-variant-numeric: oldstyle-nums;
+    font-feature-settings: "liga", "calt", "case";
 }
 
 h1,
@@ -356,7 +351,8 @@ p {
 
 em {
     font-style: italic;
-    font-feature-settings: "liga", "calt", "dlig", "swsh" 2;
+    /* Whatever sets Garamond turns dlig on with --dlig: 1 */
+    font-feature-settings: "liga", "calt", "dlig" var(--dlig, 0), "swsh" 2;
 }
 
 /* Links

@@ -361,11 +361,6 @@ h2.all-posts-heading {
         BlinkMacSystemFont,
         serif;
     font-weight: 800;
-    font-feature-settings:
-        "liga",
-        "case",
-        "swsh" 2;
-    font-variant-numeric: oldstyle-nums;
     font-size: 1.44rem;
     line-height: 1.3;
 }
@@ -2035,7 +2030,6 @@ details:where(:not(.tategaki-content details)) > :last-child:where(:not(:has(img
     }
     .print-notes__url {
         overflow-wrap: anywhere;
-        font-variant-numeric: tabular-nums;
     }
     .print-notes__title::after {
         content: " —";

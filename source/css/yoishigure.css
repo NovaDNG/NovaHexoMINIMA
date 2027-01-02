@@ -76,6 +76,8 @@ body.page-yoishigure:not(.page-yoishigure-sub) .trans strong {
     text-align: center;
     font-family: "garamond-premier-pro", serif;
     font-size: 110%;
+    font-feature-settings: "liga", "calt", "dlig", "case";
+    --dlig: 1;
     /* Match a post's caption paragraph: the image paragraph's 1em margin
        above it and a collapsing --space-md margin below, so a following
        heading's own top margin sets the gap instead of stacking onto it. */

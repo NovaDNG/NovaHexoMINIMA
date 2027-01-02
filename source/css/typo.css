@@ -19,13 +19,8 @@
         BlinkMacSystemFont,
         serif;
     font-size: 0.975rem;
-    font-feature-settings: 
-        "liga",
-        "calt",
-        "palt",
-        "dlig",
-        "case",
-        "swsh" 2;
+    font-feature-settings: "liga", "calt", "palt", "dlig", "case";
+    --dlig: 1;
     text-wrap-style: balance;
 }
 
@@ -44,13 +39,7 @@ blockquote {
         BlinkMacSystemFont,
         serif;
     font-weight: 400;
-    font-feature-settings: 
-        "liga",
-        "dlig",
-        "case",
-        "palt",
-        "swsh" 2;
-    font-variant-numeric: oldstyle-nums;
+    font-feature-settings: "liga", "case", "palt";
     background-color: rgba(148, 148, 149, 0.08);
     margin: -0.5em 0px 1em 0px;
     padding: 1em 20px 1px 20px;
@@ -58,7 +47,6 @@ blockquote {
 
 blockquote footer {
     font-family: "Berkeley Mono", "IBM Plex Mono";
-    font-variant: tabular-nums;
     font-size: 1rem;
     padding-bottom: 10px;
     margin-top: -10px;
